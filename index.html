@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f1115">
     <title>Чаты России</title>
     <style>
         :root {
@@ -12,6 +15,7 @@
             --muted: #8b93a7;
             --accent: #4f8cff;
             --border: #262c38;
+            --gold: #f5b942;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -56,10 +60,11 @@
         .switch-link { text-align: center; margin-top: 14px; font-size: 13px; color: var(--muted); }
         .switch-link span { color: var(--accent); cursor: pointer; font-weight: 600; }
 
-        #chatScreen { display: none; flex-direction: column; height: 70vh; max-height: 600px; }
+        #chatScreen { display: none; flex-direction: column; height: 74vh; max-height: 640px; }
         .chat-header {
             display: flex; justify-content: space-between; align-items: center;
-            padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+            padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+            gap: 8px;
         }
         .chat-header .user-info { font-size: 13px; color: var(--muted); }
         .chat-header .user-info b { color: var(--text); }
@@ -67,7 +72,21 @@
             background: transparent; border: 1px solid var(--border); color: var(--text);
             padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px;
         }
-        .room-select { margin-bottom: 12px; }
+        .coin-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #11141c; border: 1px solid var(--border);
+            border-radius: 10px; padding: 8px 12px; margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .coin-bar .coins { color: var(--gold); font-weight: 700; }
+        .beg-btn {
+            background: transparent; border: 1px solid var(--gold);
+            color: var(--gold); padding: 6px 10px; border-radius: 8px;
+            cursor: pointer; font-size: 12px; font-weight: 600;
+        }
+        .beg-btn:disabled { opacity: 0.4; cursor: default; }
+
+        .room-select { margin-bottom: 10px; }
         .room-select select {
             width: 100%; padding: 10px; border-radius: 10px;
             border: 1px solid var(--border); background: #11141c;
@@ -75,7 +94,7 @@
         }
         .messages {
             flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column;
-            gap: 10px; padding-right: 6px; margin-bottom: 14px;
+            gap: 10px; padding-right: 6px; margin-bottom: 10px;
         }
         .messages::-webkit-scrollbar { width: 6px; }
         .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
@@ -99,6 +118,30 @@
         }
         .chat-input-wrap input:focus { outline: none; border-color: var(--accent); }
         .chat-input-wrap .btn { width: auto; padding: 11px 16px; }
+
+        .admin-panel {
+            display: none;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .admin-panel h3 { font-size: 16px; margin-bottom: 10px; color: var(--gold); }
+        .admin-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .admin-row input, .admin-row select {
+            flex: 1; padding: 8px; border-radius: 8px;
+            border: 1px solid var(--border); background: #11141c;
+            color: var(--text); font-size: 13px;
+        }
+        .admin-row button {
+            padding: 8px 12px; border-radius: 8px; border: none;
+            background: var(--accent); color: #fff; font-size: 13px;
+            cursor: pointer;
+        }
+        .user-list {
+            max-height: 120px; overflow-y: auto; font-size: 12px;
+            color: var(--muted); margin-top: 8px;
+        }
+        .user-list div { padding: 4px 0; border-bottom: 1px solid #1e2430; }
     </style>
 </head>
 <body>
@@ -124,6 +167,12 @@
                 <div class="user-info">Вы: <b id="currentUser">—</b></div>
                 <button class="logout-btn" onclick="logout()">Выйти</button>
             </div>
+
+            <div class="coin-bar">
+                <span>Бублики: <span class="coins" id="coinsDisplay">0</span></span>
+                <button class="beg-btn" id="begBtn" onclick="beg()">Попрошайничать +10</button>
+            </div>
+
             <div class="room-select">
                 <select id="roomSelect" onchange="switchRoom()">
                     <option value="moscow">Москва</option>
@@ -138,19 +187,35 @@
                     <option value="sochi">Сочи</option>
                     <option value="vladivostok">Владивосток</option>
                     <option value="russia">Вся Россия (общий)</option>
+                    <option value="vip">VIP-чат (50 бубликов)</option>
                 </select>
             </div>
+
             <div class="messages" id="messages"></div>
             <div class="chat-input-wrap">
                 <input type="text" id="msgInput" placeholder="Напишите сообщение..." onkeypress="if(event.key==='Enter') sendMessage()">
                 <button class="btn" onclick="sendMessage()">➤</button>
+            </div>
+
+            <div class="admin-panel" id="adminPanel">
+                <h3>Админ-панель</h3>
+                <div class="admin-row">
+                    <input type="text" id="adminUser" placeholder="Юзер">
+                    <input type="number" id="adminCoins" placeholder="Бублики">
+                    <button onclick="adminGiveCoins()">Дать</button>
+                </div>
+                <div class="admin-row">
+                    <input type="text" id="adminVipUser" placeholder="Юзер">
+                    <button onclick="adminGiveVip()">Выдать VIP</button>
+                </div>
+                <div class="user-list" id="userList"></div>
             </div>
         </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getDatabase, ref, push, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB7KJJYnYeO-eUdX5II7fTJnRjvxCy5F-w",
@@ -165,30 +230,36 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
+        const ADMIN_NAME = 'wresee';
+        const VIP_COST = 50;
+        const BEG_COOLDOWN = 5 * 60 * 1000;
+
         let isLoginMode = true;
         let currentUser = '';
         let currentRoom = 'moscow';
         let currentUnsubscribe = null;
+        let currentUserData = {};
 
-        // Делаем функции глобальными, чтобы onclick в HTML их видел
+        function isAdmin(username) {
+            return (username || '').trim().toLowerCase() === ADMIN_NAME.toLowerCase();
+        }
+
         window.toggleMode = function () {
             isLoginMode = !isLoginMode;
             document.getElementById('authBtn').textContent = isLoginMode ? 'Войти' : 'Зарегистрироваться';
             document.getElementById('toggleText').textContent = isLoginMode ? 'Зарегистрироваться' : 'Войти';
         };
 
-        function getUsers() {
-            try {
-                return JSON.parse(localStorage.getItem('chat_users') || '{}');
-            } catch (e) {
-                return {};
-            }
-        }
-        function saveUsers(users) {
-            localStorage.setItem('chat_users', JSON.stringify(users));
+        async function getUser(username) {
+            const snap = await get(ref(db, 'users/' + username));
+            return snap.exists() ? snap.val() : null;
         }
 
-        window.handleAuth = function () {
+        async function saveUser(username, data) {
+            await set(ref(db, 'users/' + username), data);
+        }
+
+        window.handleAuth = async function () {
             const username = document.getElementById('username').value.trim();
             const password = document.getElementById('password').value.trim();
 
@@ -196,26 +267,42 @@
                 alert('Юз минимум 2 символа, пароль минимум 3 символа');
                 return;
             }
-            const users = getUsers();
+
+            const user = await getUser(username);
 
             if (isLoginMode) {
-                if (!users[username]) { alert('Пользователь не найден. Зарегистрируйтесь.'); return; }
-                if (users[username].password !== password) { alert('Неверный пароль'); return; }
-                login(username);
+                if (!user) { alert('Пользователь не найден. Зарегистрируйтесь.'); return; }
+                if (user.password !== password) { alert('Неверный пароль'); return; }
+                login(username, user);
             } else {
-                if (users[username]) { alert('Такой юз уже занят'); return; }
-                users[username] = { password: password };
-                saveUsers(users);
-                login(username);
+                if (user) { alert('Такой юз уже занят'); return; }
+                if (username.toLowerCase() === ADMIN_NAME.toLowerCase()) {
+                    alert('Этот ник зарезервирован');
+                    return;
+                }
+                const newUser = { password: password, coins: 0, vip: false, lastBeg: 0 };
+                await saveUser(username, newUser);
+                login(username, newUser);
             }
         };
 
-        function login(username) {
+        function login(username, userData) {
             currentUser = username;
+            currentUserData = userData;
             localStorage.setItem('chat_current', username);
             document.getElementById('authScreen').style.display = 'none';
             document.getElementById('chatScreen').style.display = 'flex';
             document.getElementById('currentUser').textContent = username;
+            updateCoinsDisplay();
+
+            const adminPanel = document.getElementById('adminPanel');
+            if (isAdmin(username)) {
+                adminPanel.style.display = 'block';
+                loadUsersForAdmin();
+            } else {
+                adminPanel.style.display = 'none';
+            }
+
             listenMessages();
         }
 
@@ -226,20 +313,59 @@
             document.getElementById('chatScreen').style.display = 'none';
             document.getElementById('authScreen').style.display = 'block';
             document.getElementById('password').value = '';
+            document.getElementById('adminPanel').style.display = 'none';
         };
 
-        window.switchRoom = function () {
-            currentRoom = document.getElementById('roomSelect').value;
+        function updateCoinsDisplay() {
+            document.getElementById('coinsDisplay').textContent = currentUserData.coins || 0;
+            const btn = document.getElementById('begBtn');
+            const now = Date.now();
+            if (currentUserData.lastBeg && now - currentUserData.lastBeg < BEG_COOLDOWN) {
+                btn.disabled = true;
+                const left = Math.ceil((BEG_COOLDOWN - (now - currentUserData.lastBeg)) / 60000);
+                btn.textContent = `Попрошайничать (${left} мин)`;
+            } else {
+                btn.disabled = false;
+                btn.textContent = 'Попрошайничать +10';
+            }
+        }
+
+        window.beg = async function () {
+            const now = Date.now();
+            if (currentUserData.lastBeg && now - currentUserData.lastBeg < BEG_COOLDOWN) return;
+            currentUserData.coins = (currentUserData.coins || 0) + 10;
+            currentUserData.lastBeg = now;
+            await saveUser(currentUser, currentUserData);
+            updateCoinsDisplay();
+        };
+
+        window.switchRoom = async function () {
+            const selected = document.getElementById('roomSelect').value;
+
+            if (selected === 'vip' && !currentUserData.vip) {
+                if ((currentUserData.coins || 0) < VIP_COST) {
+                    alert('Нужен VIP-пропуск (50 бубликов). У тебя только ' + (currentUserData.coins || 0));
+                    document.getElementById('roomSelect').value = currentRoom;
+                    return;
+                }
+                currentUserData.coins -= VIP_COST;
+                currentUserData.vip = true;
+                await saveUser(currentUser, currentUserData);
+                updateCoinsDisplay();
+                alert('VIP-пропуск куплен за ' + VIP_COST + ' бубликов!');
+            }
+
+            currentRoom = selected;
             listenMessages();
         };
 
-        window.sendMessage = function () {
+        window.sendMessage = async function () {
             const input = document.getElementById('msgInput');
             const text = input.value.trim();
             if (!text) return;
 
             const roomRef = ref(db, 'rooms/' + currentRoom);
-            push(roomRef, {
+            await push(roomRef, {
                 author: currentUser,
                 text: text,
                 time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
@@ -283,11 +409,48 @@
             return text.replace(/[&<>"']/g, m => map[m]);
         }
 
-        window.onload = () => {
+        function loadUsersForAdmin() {
+            onValue(ref(db, 'users'), (snap) => {
+                const users = snap.val() || {};
+                const list = document.getElementById('userList');
+                list.innerHTML = '';
+                Object.keys(users).forEach(u => {
+                    const d = users[u];
+                    const div = document.createElement('div');
+                    div.textContent = `${u} — бублики: ${d.coins || 0}, VIP: ${d.vip ? 'да' : 'нет'}`;
+                    list.appendChild(div);
+                });
+            });
+        }
+
+        window.adminGiveCoins = async function () {
+            if (!isAdmin(currentUser)) return;
+            const u = document.getElementById('adminUser').value.trim();
+            const c = parseInt(document.getElementById('adminCoins').value) || 0;
+            if (!u || !c) return;
+            const user = await getUser(u);
+            if (!user) { alert('Юзер не найден'); return; }
+            user.coins = (user.coins || 0) + c;
+            await saveUser(u, user);
+            alert(`Выдано ${c} бубликов для ${u}`);
+        };
+
+        window.adminGiveVip = async function () {
+            if (!isAdmin(currentUser)) return;
+            const u = document.getElementById('adminVipUser').value.trim();
+            if (!u) return;
+            const user = await getUser(u);
+            if (!user) { alert('Юзер не найден'); return; }
+            user.vip = true;
+            await saveUser(u, user);
+            alert(`VIP выдан для ${u}`);
+        };
+
+        window.onload = async () => {
             const saved = localStorage.getItem('chat_current');
             if (saved) {
-                const users = getUsers();
-                if (users[saved]) login(saved);
+                const user = await getUser(saved);
+                if (user) login(saved, user);
             }
         };
     </script>
