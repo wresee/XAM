@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чаты России</title>
+    <style>
+        :root {
+            --bg: #0f1115;
+            --card: #181c24;
+            --text: #e8ecf5;
+            --muted: #8b93a7;
+            --accent: #4f8cff;
+            --border: #262c38;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 26px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        h1 { font-size: 22px; text-align: center; margin-bottom: 20px; }
+        .input-group { margin-bottom: 14px; }
+        .input-group label {
+            display: block; font-size: 12px; color: var(--muted);
+            margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .input-group input, .input-group select {
+            width: 100%; padding: 12px; border-radius: 10px;
+            border: 1px solid var(--border); background: #11141c;
+            color: var(--text); font-size: 15px; font-family: inherit;
+        }
+        .input-group input:focus, .input-group select:focus {
+            outline: none; border-color: var(--accent);
+        }
+        .btn {
+            width: 100%; padding: 13px; border-radius: 10px; border: none;
+            background: var(--accent); color: #fff; font-weight: 600;
+            font-size: 15px; cursor: pointer; transition: background 0.3s;
+        }
+        .btn:hover { background: #3a75e0; }
+        .switch-link { text-align: center; margin-top: 14px; font-size: 13px; color: var(--muted); }
+        .switch-link span { color: var(--accent); cursor: pointer; font-weight: 600; }
+
+        #chatScreen { display: none; flex-direction: column; height: 70vh; max-height: 600px; }
+        .chat-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+        }
+        .chat-header .user-info { font-size: 13px; color: var(--muted); }
+        .chat-header .user-info b { color: var(--text); }
+        .logout-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--text);
+            padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 12px;
+        }
+        .room-select { margin-bottom: 12px; }
+        .room-select select {
+            width: 100%; padding: 10px; border-radius: 10px;
+            border: 1px solid var(--border); background: #11141c;
+            color: var(--text); font-size: 14px;
+        }
+        .messages {
+            flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column;
+            gap: 10px; padding-right: 6px; margin-bottom: 14px;
+        }
+        .messages::-webkit-scrollbar { width: 6px; }
+        .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .msg {
+            background: #11141c; padding: 10px 14px; border-radius: 12px;
+            max-width: 85%; word-wrap: break-word;
+        }
+        .msg.own {
+            background: rgba(79, 140, 255, 0.15);
+            border: 1px solid rgba(79, 140, 255, 0.3);
+            align-self: flex-end;
+        }
+        .msg-author { font-size: 11px; color: var(--accent); margin-bottom: 3px; font-weight: 600; }
+        .msg-text { font-size: 14px; }
+        .msg-time { font-size: 10px; color: var(--muted); margin-top: 3px; text-align: right; }
+        .chat-input-wrap { display: flex; gap: 8px; }
+        .chat-input-wrap input {
+            flex-grow: 1; padding: 11px 14px; border-radius: 10px;
+            border: 1px solid var(--border); background: #11141c;
+            color: var(--text); font-size: 14px;
+        }
+        .chat-input-wrap input:focus { outline: none; border-color: var(--accent); }
+        .chat-input-wrap .btn { width: auto; padding: 11px 16px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div id="authScreen">
+            <h1>Чаты России</h1>
+            <div class="input-group">
+                <label>Юзернейм</label>
+                <input type="text" id="username" placeholder="Введите юз">
+            </div>
+            <div class="input-group">
+                <label>Пароль</label>
+                <input type="password" id="password" placeholder="Введите пароль">
+            </div>
+            <button class="btn" id="authBtn" onclick="handleAuth()">Войти</button>
+            <div class="switch-link">
+                Нет аккаунта? <span onclick="toggleMode()" id="toggleText">Зарегистрироваться</span>
+            </div>
+        </div>
+
+        <div id="chatScreen">
+            <div class="chat-header">
+                <div class="user-info">Вы: <b id="currentUser">—</b></div>
+                <button class="logout-btn" onclick="logout()">Выйти</button>
+            </div>
+            <div class="room-select">
+                <select id="roomSelect" onchange="switchRoom()">
+                    <option value="moscow">Москва</option>
+                    <option value="spb">Санкт-Петербург</option>
+                    <option value="kazan">Казань</option>
+                    <option value="novosibirsk">Новосибирск</option>
+                    <option value="ekaterinburg">Екатеринбург</option>
+                    <option value="nnovgorod">Нижний Новгород</option>
+                    <option value="samara">Самара</option>
+                    <option value="rostov">Ростов-на-Дону</option>
+                    <option value="krasnodar">Краснодар</option>
+                    <option value="sochi">Сочи</option>
+                    <option value="vladivostok">Владивосток</option>
+                    <option value="russia">Вся Россия (общий)</option>
+                </select>
+            </div>
+            <div class="messages" id="messages"></div>
+            <div class="chat-input-wrap">
+                <input type="text" id="msgInput" placeholder="Напишите сообщение..." onkeypress="if(event.key==='Enter') sendMessage()">
+                <button class="btn" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB7KJJYnYeO-eUdX5II7fTJnRjvxCy5F-w",
+            authDomain: "xamwresee.firebaseapp.com",
+            databaseURL: "https://xamwresee-default-rtdb.firebaseio.com",
+            projectId: "xamwresee",
+            storageBucket: "xamwresee.firebasestorage.app",
+            messagingSenderId: "275682899935",
+            appId: "1:275682899935:web:568b607f56f7250e38b66a"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let isLoginMode = true;
+        let currentUser = '';
+        let currentRoom = 'moscow';
+        let currentUnsubscribe = null;
+
+        // Делаем функции глобальными, чтобы onclick в HTML их видел
+        window.toggleMode = function () {
+            isLoginMode = !isLoginMode;
+            document.getElementById('authBtn').textContent = isLoginMode ? 'Войти' : 'Зарегистрироваться';
+            document.getElementById('toggleText').textContent = isLoginMode ? 'Зарегистрироваться' : 'Войти';
+        };
+
+        function getUsers() {
+            try {
+                return JSON.parse(localStorage.getItem('chat_users') || '{}');
+            } catch (e) {
+                return {};
+            }
+        }
+        function saveUsers(users) {
+            localStorage.setItem('chat_users', JSON.stringify(users));
+        }
+
+        window.handleAuth = function () {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (username.length < 2 || password.length < 3) {
+                alert('Юз минимум 2 символа, пароль минимум 3 символа');
+                return;
+            }
+            const users = getUsers();
+
+            if (isLoginMode) {
+                if (!users[username]) { alert('Пользователь не найден. Зарегистрируйтесь.'); return; }
+                if (users[username].password !== password) { alert('Неверный пароль'); return; }
+                login(username);
+            } else {
+                if (users[username]) { alert('Такой юз уже занят'); return; }
+                users[username] = { password: password };
+                saveUsers(users);
+                login(username);
+            }
+        };
+
+        function login(username) {
+            currentUser = username;
+            localStorage.setItem('chat_current', username);
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('chatScreen').style.display = 'flex';
+            document.getElementById('currentUser').textContent = username;
+            listenMessages();
+        }
+
+        window.logout = function () {
+            localStorage.removeItem('chat_current');
+            currentUser = '';
+            if (currentUnsubscribe) { currentUnsubscribe(); currentUnsubscribe = null; }
+            document.getElementById('chatScreen').style.display = 'none';
+            document.getElementById('authScreen').style.display = 'block';
+            document.getElementById('password').value = '';
+        };
+
+        window.switchRoom = function () {
+            currentRoom = document.getElementById('roomSelect').value;
+            listenMessages();
+        };
+
+        window.sendMessage = function () {
+            const input = document.getElementById('msgInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const roomRef = ref(db, 'rooms/' + currentRoom);
+            push(roomRef, {
+                author: currentUser,
+                text: text,
+                time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+            });
+            input.value = '';
+        };
+
+        function listenMessages() {
+            if (currentUnsubscribe) { currentUnsubscribe(); currentUnsubscribe = null; }
+
+            const roomRef = ref(db, 'rooms/' + currentRoom);
+            const container = document.getElementById('messages');
+            container.innerHTML = '';
+
+            currentUnsubscribe = onValue(roomRef, (snapshot) => {
+                const data = snapshot.val() || {};
+                const msgs = Object.values(data);
+                container.innerHTML = '';
+
+                if (msgs.length === 0) {
+                    container.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:14px;margin-top:20px;">Пока никто ничего не написал в этом чате</div>';
+                    return;
+                }
+
+                msgs.forEach(m => {
+                    const div = document.createElement('div');
+                    div.className = 'msg' + (m.author === currentUser ? ' own' : '');
+                    div.innerHTML = `
+                        <div class="msg-author">${escapeHtml(m.author)}</div>
+                        <div class="msg-text">${escapeHtml(m.text)}</div>
+                        <div class="msg-time">${m.time}</div>
+                    `;
+                    container.appendChild(div);
+                });
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+
+        function escapeHtml(text) {
+            const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'};
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        window.onload = () => {
+            const saved = localStorage.getItem('chat_current');
+            if (saved) {
+                const users = getUsers();
+                if (users[saved]) login(saved);
+            }
+        };
+    </script>
+</body>
+</html>
