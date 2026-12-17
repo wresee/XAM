@@ -124,7 +124,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 </style>
 </head>
 <body>
-    <div class="card">
+<div class="card">
 <div id="authScreen">
 <h1>XAM</h1>
 <input id="username" placeholder="Юзернейм">
@@ -247,21 +247,8 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
-const ADMIN = "wresee1488", VIP = 50, CD = 300000, LIKE_CD = 300
-    const firebaseConfig = {
-    apiKey: "AIzaSyB7KJJYnYeO-eUdX5II7fTJnRjvxCy5F-w",
-    authDomain: "xamwresee.firebaseapp.com",
-    databaseURL: "https://xamwresee-default-rtdb.firebaseio.com",
-    projectId: "xamwresee",
-    storageBucket: "xamwresee.firebasestorage.app",
-    messagingSenderId: "275682899935",
-    appId: "1:275682899935:web:568b607f56f7250e38b66a"
-};
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-
 const ADMIN = "wresee1488", VIP = 50, CD = 300000, LIKE_CD = 30000;
-    const GIFTS = [
+const GIFTS = [
     {id:"heart", img:"https://cdn-icons-png.flaticon.com/512/833/833472.png", name:"Сердце", price:10},
     {id:"rose", img:"https://cdn-icons-png.flaticon.com/512/1865/1865269.png", name:"Роза", price:20},
     {id:"bear", img:"https://cdn-icons-png.flaticon.com/512/616/616408.png", name:"Мишка", price:25},
@@ -376,8 +363,474 @@ function login(u, d){
     if (isAdmin(u)) { loadUsers(); listenAvatarRequests(); listenPostRequests(); }
     listenNotifs();
     showTab("chats");
-    li
-        function listenAvatarRequests(){
+    listenMessages();
+}
+
+window.logout = function(){
+    localStorage.removeItem("chat_current");
+    sessionStorage.removeItem("chat_current");
+    me = "";
+    if (unsub && roomCallback) { unsub.off("value", roomCallback); unsub = null; roomCallback = null; }
+    if (pmUnsub) { pmUnsub(); pmUnsub = null; }
+    if (pmListUnsub) { pmListUnsub(); pmListUnsub = null; }
+    if (notifUnsub) { notifUnsub(); notifUnsub = null; }
+    document.getElementById("chatScreen").style.display = "none";
+    document.getElementById("authScreen").style.display = "block";
+    document.getElementById("password").value = "";
+    document.getElementById("adminPanel").style.display = "none";
+    document.getElementById("notifBtn").style.display = "none";
+    document.getElementById("profileOverlay").classList.remove("active");
+};
+
+window.reloadData = async function(){
+    if (!me) return;
+    try {
+        const usr = await getUser(me);
+        if (usr) {
+            data = usr;
+            if (data.likes === undefined) data.likes = 0;
+            if (data.gifts === undefined) data.gifts = [];
+            updateCoins();
+            listenMessages();
+        }
+    } catch(e) { alert("Не удалось обновить данные"); }
+};
+
+function updateCoins(){
+    document.getElementById("coinsDisplay").textContent = data.coins || 0;
+    const b = document.getElementById("begBtn"), now = Date.now();
+    if (data.lastBeg && now - data.lastBeg < CD) {
+        b.disabled = true;
+        b.textContent = `Попрошайничать (${Math.ceil((CD-(now-data.lastBeg))/60000)} мин)`;
+    } else {
+        b.disabled = false;
+        b.textContent = "Попрошайничать +10";
+    }
+}
+
+window.beg = async function(){
+    const now = Date.now();
+    if (data.lastBeg && now - data.lastBeg < CD) return;
+    data.coins = (data.coins || 0) + 10;
+    data.lastBeg = now;
+    await saveUser(me, data);
+    updateCoins();
+};
+
+window.showTab = function(t){
+    const tabs = {chats:"tabChats", pm:"tabPM", posts:"tabPosts"};
+    const screens = {chats:"screenChats", pm:"screenPM", posts:"screenPosts"};
+    Object.keys(tabs).forEach(k => {
+        document.getElementById(tabs[k]).classList.toggle("active", k === t);
+        document.getElementById(screens[k]).classList.toggle("active", k === t);
+    });
+    if (t === "pm") listenPMList();
+    if (t === "posts") listenPosts();
+};
+
+window.switchRoom = async function(){
+    const s = document.getElementById("roomSelect").value;
+    if (s === "vip" && !data.vip) {
+        if ((data.coins || 0) < VIP) {
+            alert("Нужен VIP (50 бубликов). У тебя " + (data.coins||0));
+            document.getElementById("roomSelect").value = room;
+            return;
+        }
+        data.coins -= VIP;
+        data.vip = true;
+        await saveUser(me, data);
+        updateCoins();
+        alert("VIP куплен!");
+    }
+    room = s;
+    document.getElementById("messages").innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Загрузка чата…</div>';
+    listenMessages();
+};
+
+window.sendMessage = async function(){
+    const i = document.getElementById("msgInput"), t = i.value.trim();
+    if (!t) return;
+    await db.ref("rooms/" + room).push({author:me, text:t, time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}), createdAt:Date.now()});
+    i.value = "";
+};
+
+function listenMessages(){
+    const ref = db.ref("rooms/" + room);
+    if (unsub && roomCallback) unsub.off("value", roomCallback);
+    unsub = ref;
+    const activeRoom = room;
+    const c = document.getElementById("messages");
+    c.innerHTML = "";
+    roomCallback = snap => {
+        if (activeRoom !== room || !me) return;
+        const d = snap.val() || {}, e = Object.entries(d);
+        c.innerHTML = "";
+        if (!e.length) {
+            c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Пока нет сообщений в этом чате</div>';
+            return;
+        }
+        e.sort((a,b) => (a[1].createdAt||0) - (b[1].createdAt||0));
+        e.forEach(([id, m]) => {
+            const div = document.createElement("div");
+            div.className = "msg" + (m.author === me ? " own" : "");
+            div.innerHTML = `<div class="ma" onclick="openProfile('${escA(m.author)}')">${esc(m.author)}</div><div class="mt">${esc(m.text||"")}</div><div class="mtime">${esc(m.time||"")}</div>${isAdmin(me)?`<button class="mdel" onclick="deleteMessage('${id}')">✕</button>`:""}`;
+            c.appendChild(div);
+        });
+        c.scrollTop = c.scrollHeight;
+    };
+    ref.on("value", roomCallback);
+}
+
+window.deleteMessage = function(id){ if (!isAdmin(me)) return; db.ref("rooms/" + room + "/" + id).remove(); };
+
+window.startNewPM = async function(){
+    const o = document.getElementById("pmNewUser").value.trim();
+    if (!o) return;
+    if (o === me) { alert("Нельзя себе"); return; }
+    try {
+        const u = await getUser(o);
+        if (!u) { alert("Нет такого"); return; }
+        openPM(o);
+    } catch(e) { alert("Ошибка сети, попробуй снова"); }
+};
+
+function openPM(o){
+    pmUser = o;
+    document.getElementById("pmChatTitle").textContent = "ЛС с " + o;
+    document.getElementById("pmListView").style.display = "none";
+    document.getElementById("pmChatView").style.display = "flex";
+    listenPM();
+}
+
+window.backToPMList = function(){
+    if (pmUnsub) { pmUnsub(); pmUnsub = null; }
+    document.getElementById("pmChatView").style.display = "none";
+    document.getElementById("pmListView").style.display = "flex";
+    listenPMList();
+};
+
+function listenPM(){
+    if (pmUnsub) { pmUnsub(); pmUnsub = null; }
+    const k = pmKey(me, pmUser), c = document.getElementById("pmMessages");
+    c.innerHTML = "";
+    pmUnsub = db.ref("pm/" + k).on("value", snap => {
+        const d = snap.val() || {}, e = Object.entries(d);
+        c.innerHTML = "";
+        if (!e.length) {
+            c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Нет сообщений</div>';
+            return;
+        }
+        e.forEach(([id, m]) => {
+            const div = document.createElement("div");
+            div.className = "msg" + (m.author === me ? " own" : "");
+            div.innerHTML = `<div class="ma" onclick="openProfile('${escA(m.author)}')">${esc(m.author)}</div><div class="mt">${esc(m.text)}</div><div class="mtime">${m.time}</div>${isAdmin(me)?`<button class="mdel" onclick="deletePMMessage('${id}')">✕</button>`:""}`;
+            c.appendChild(div);
+        });
+        c.scrollTop = c.scrollHeight;
+    });
+}
+
+window.sendPMMessage = async function(){
+    const i = document.getElementById("pmInput"), t = i.value.trim();
+    if (!t || !pmUser) return;
+    await db.ref("pm/" + pmKey(me, pmUser)).push({author:me, text:t, time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})});
+    i.value = "";
+};
+
+window.deletePMMessage = function(id){ if (!isAdmin(me) || !pmUser) return; db.ref("pm/" + pmKey(me, pmUser) + "/" + id).remove(); };
+
+function listenPMList(){
+    if (pmListUnsub) { pmListUnsub(); pmListUnsub = null; }
+    const l = document.getElementById("pmList");
+    l.innerHTML = "";
+    pmListUnsub = db.ref("pm").on("value", snap => {
+        const d = snap.val() || {}, keys = Object.keys(d), mine = [];
+        keys.forEach(k => {
+            const parts = k.replace("pm_","").split("_");
+            if (parts.includes(me)) {
+                const o = parts.find(p => p !== me), msgs = Object.values(d[k] || {});
+                mine.push({other:o, last:msgs[msgs.length-1]});
+            }
+        });
+        l.innerHTML = "";
+        if (!mine.length) {
+            l.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Нет переписок</div>';
+            return;
+        }
+        mine.forEach(it => {
+            const div = document.createElement("div");
+            div.className = "pmi";
+            div.innerHTML = `<span><b>${esc(it.other)}</b><br><small>${it.last?esc(it.last.text).slice(0,28):"нет"}</small></span><small>${it.last?it.last.time:""}</small>`;
+            div.onclick = () => openPM(it.other);
+            l.appendChild(div);
+        });
+    });
+}
+
+window.openProfile = async function(u){
+    if (!u) u = me;
+    if (!u) return;
+    const usr = await getUser(u);
+    if (!usr) { alert("Нет профиля"); return; }
+    viewed = u;
+    const wrap = document.getElementById("profAvatarWrap");
+    wrap.innerHTML = "";
+    if (usr.avatar) {
+        const img = document.createElement("img");
+        img.className = "avatar";
+        img.src = usr.avatar;
+        wrap.appendChild(img);
+    } else {
+        wrap.innerHTML = `<div class="avatar-empty">${(u[0]||"?").toUpperCase()}</div>`;
+    }
+    document.getElementById("profTitle").textContent = u === me ? "Ваш профиль" : "Профиль";
+    document.getElementById("profUser").textContent = u;
+    document.getElementById("profCoins").textContent = usr.coins || 0;
+    document.getElementById("profVip").textContent = usr.vip ? "да" : "нет";
+    document.getElementById("profLikes").textContent = usr.likes || 0;
+    const lb = document.getElementById("likeBtn");
+    if (u === me) { lb.disabled = true; lb.textContent = "Это вы"; }
+    else { lb.disabled = false; lb.textContent = "❤ Поставить лайк"; }
+    document.getElementById("pmFromProfileBtn").style.display = u === me ? "none" : "block";
+    document.getElementById("avatarChangeBlock").style.display = u === me ? "block" : "none";
+    renderGifts(usr, u);
+    document.getElementById("profileOverlay").classList.add("active");
+};
+
+function renderGifts(usr, target){
+    const list = document.getElementById("giftList");
+    const block = document.getElementById("giftBlock");
+    const gifts = usr.gifts || [];
+    list.innerHTML = gifts.length
+        ? "<b style='font-size:12px;color:#8b93a7'>Подарки:</b> " + gifts.map(g => {
+            const f = GIFTS.find(x => x.id === g.id);
+            const from = g.anon ? "Аноним" : (g.from || "—");
+            const when = g.time ? fmtTime(g.time) : "";
+            const comment = g.comment ? `<div class="gift-comment">«${esc(g.comment)}»</div>` : "";
+            return `<div class="gift-item"><img class="gift-mini" src="${f?f.img:''}" alt=""><div><b>${esc(f?f.name:g.id)}</b> — от ${esc(from)}, ${when}${comment}</div></div>`;
+        }).join("")
+        : "";
+    if (target === me) {
+        block.innerHTML = "<div style='font-size:12px;color:#8b93a7'>Нельзя дарить себе</div>";
+        return;
+    }
+    block.innerHTML = GIFTS.map(g => `<div class="gift-row"><span style="display:flex;align-items:center"><img class="gift-img" src="${g.img}" alt="">${g.name} — ${g.price} б.</span><button class="gift-btn" onclick="openGiftModal('${g.id}')">Подарить</button></div>`).join("");
+}
+
+window.openGiftModal = function(gid){
+    if (!viewed || viewed === me) return;
+    selectedGift = GIFTS.find(g => g.id === gid);
+    if (!selectedGift) return;
+    document.getElementById("giftChoose").innerHTML = `<div class="gift-row" style="justify-content:center"><img class="gift-img" src="${selectedGift.img}" alt=""><b>${selectedGift.name}</b> — ${selectedGift.price} б.</div>`;
+    document.getElementById("giftAnon").checked = false;
+    document.getElementById("giftComment").value = "";
+    document.getElementById("giftModal").classList.add("active");
+};
+
+window.closeGiftModal = function(){
+    document.getElementById("giftModal").classList.remove("active");
+    selectedGift = null;
+};
+
+window.sendGift = async function(){
+    if (!selectedGift || !viewed || viewed === me) return;
+    if ((data.coins || 0) < selectedGift.price) { alert("Не хватает бубликов"); return; }
+    const anon = document.getElementById("giftAnon").checked;
+    const comment = document.getElementById("giftComment").value.trim();
+    data.coins -= selectedGift.price;
+    await saveUser(me, data);
+    updateCoins();
+    const rec = await getUser(viewed);
+    if (!rec) return;
+    rec.gifts = rec.gifts || [];
+    rec.gifts.push({id:selectedGift.id, from:me, anon:anon, comment:comment, time:Date.now()});
+    await saveUser(viewed, rec);
+    closeGiftModal();
+    alert(`Подарок "${selectedGift.name}" отправлен ${viewed}!`);
+    openProfile(viewed);
+};
+
+window.closeProfile = function(){ document.getElementById("profileOverlay").classList.remove("active"); viewed = ""; };
+
+window.likeViewedProfile = async function(){
+    if (!viewed || viewed === me) return;
+    const now = Date.now();
+    if (now - lastLikeTime < LIKE_CD) { alert("Подожди немного"); return; }
+    const u = await getUser(viewed);
+    if (!u) return;
+    u.likes = (u.likes || 0) + 1;
+    await saveUser(viewed, u);
+    document.getElementById("profLikes").textContent = u.likes;
+    lastLikeTime = now;
+};
+
+window.pmFromProfile = function(){
+    if (!viewed || viewed === me) return;
+    closeProfile();
+    showTab("pm");
+    openPM(viewed);
+};
+
+window.sendAvatarRequest = async function(e){
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+        const base64 = await compressImage(file, 200);
+        await db.ref("requests/avatar").push({user:me, url:base64, time:Date.now()});
+        alert("Аватарка отправлена на модерацию");
+        e.target.value = "";
+    } catch (err) { alert("Ошибка картинки"); }
+};
+
+window.openNewPost = function(){ document.getElementById("newPostOverlay").classList.add("active"); };
+window.closeNewPost = function(){
+    document.getElementById("newPostOverlay").classList.remove("active");
+    postMedia = ""; postMediaType = "";
+    document.getElementById("postImgPreview").innerHTML = "";
+};
+
+window.pickPostImage = async function(e){
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+        postMedia = await compressImage(file, 600);
+        postMediaType = "image";
+        document.getElementById("postImgPreview").innerHTML = `<img src="${postMedia}" style="max-width:100%;border-radius:8px">`;
+    } catch (err) { alert("Ошибка картинки"); }
+};
+
+window.pickPostVideo = async function(e){
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { alert("Видео больше 8 МБ — уменьшите"); return; }
+    try {
+        postMedia = await readVideoBase64(file);
+        postMediaType = "video";
+        document.getElementById("postImgPreview").innerHTML = `<video src="${postMedia}" controls style="max-width:100%;border-radius:8px"></video>`;
+    } catch (err) { alert("Ошибка видео"); }
+};
+
+window.sendPostRequest = async function(){
+    const text = document.getElementById("postText").value.trim();
+    if (!text && !postMedia) { alert("Нужен текст или медиа"); return; }
+    await db.ref("requests/post").push({user:me, text:text, img:postMediaType === "image" ? postMedia : "", video:postMediaType === "video" ? postMedia : "", time:Date.now()});
+    alert("Пост отправлен на модерацию");
+    document.getElementById("postText").value = "";
+    postMedia = ""; postMediaType = "";
+    document.getElementById("postImgPreview").innerHTML = "";
+    closeNewPost();
+};
+
+let postsUnsub = null, postsCallback = null, feedCache = {};
+function shuffleFeed(items){
+    const a = items.slice();
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+    return a;
+}
+function listenPosts(){
+    const c = document.getElementById("postsList");
+    if(postsUnsub && postsCallback) postsUnsub.off("value", postsCallback);
+    postsUnsub = db.ref("posts");
+    postsCallback = snap => {
+        feedCache = snap.val() || {};
+        c.innerHTML = "";
+        const entries = shuffleFeed(Object.entries(feedCache));
+        if(!entries.length){
+            c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Постов пока нет</div>';
+            return;
+        }
+        entries.forEach(([id,p]) => {
+            const div = document.createElement("div");
+            div.className = "post-card";
+            const author = document.createElement("div");
+            author.className = "post-author";
+            author.textContent = p.user || "Пользователь";
+            author.style.cursor = "pointer";
+            author.onclick = () => openProfile(p.user);
+            div.appendChild(author);
+            const body = document.createElement("div");
+            body.className = "post-text";
+            body.textContent = p.text || "";
+            div.appendChild(body);
+            if(p.repostOf){
+                const note=document.createElement("div");
+                note.style.cssText="font-size:11px;color:#9aa9c2;margin-top:4px";
+                note.textContent="↪ Репост публикации пользователя "+(p.originalAuthor||"");
+                div.appendChild(note);
+            }
+            if(p.img){const img=document.createElement("img");img.src=p.img;img.alt="Изображение поста";div.appendChild(img);}
+            if(p.video){const v=document.createElement("video");v.src=p.video;v.controls=true;v.playsInline=true;div.appendChild(v);}
+            const actions=document.createElement("div");
+            actions.className="post-actions";
+            const like=document.createElement("button");
+            like.className="post-action";
+            like.textContent="♡ Нравится";
+            const likeRef=db.ref("postLikes/"+id+"/"+me);
+            likeRef.once("value").then(s=>{if(s.val())like.classList.add("active");});
+            like.onclick=async()=>{
+                const s=await likeRef.once("value");
+                if(s.val()){await likeRef.remove();like.classList.remove("active");}
+                else{await likeRef.set(true);like.classList.add("active");}
+                const count=await db.ref("postLikes/"+id).once("value");
+                like.textContent=(count.numChildren()||0)+" ❤";
+            };
+            db.ref("postLikes/"+id).once("value").then(s=>{like.textContent=(s.numChildren()||0)+" ❤";});
+            const commentBtn=document.createElement("button");
+            commentBtn.className="post-action";commentBtn.textContent="💬 Комментарии";
+            const repost=document.createElement("button");
+            repost.className="post-action";repost.textContent="↗ Репост";
+            repost.onclick=()=>repostPost(id);
+            actions.append(like,commentBtn,repost);
+            if(isAdmin(me)){const del=document.createElement("button");del.className="post-action";del.textContent="Удалить";del.onclick=()=>deletePost(id);actions.appendChild(del);}
+            div.appendChild(actions);
+            const commentArea=document.createElement("div");
+            commentArea.className="post-comments";
+            const commentList=document.createElement("div");
+            const form=document.createElement("div");
+            form.className="post-comment-form";
+            const input=document.createElement("input");input.placeholder="Написать комментарий…";
+            const send=document.createElement("button");send.textContent="➤";
+            const sendComment=async()=>{
+                const text=input.value.trim();if(!text)return;
+                await db.ref("postComments/"+id).push({user:me,text,time:Date.now()});
+                input.value="";
+            };
+            send.onclick=sendComment;input.addEventListener("keydown",e=>{if(e.key==="Enter")sendComment();});
+            form.append(input,send);commentArea.append(commentList,form);div.appendChild(commentArea);
+            commentBtn.onclick=async()=>{
+                const opening=commentArea.style.display!=="block";
+                commentArea.style.display=opening?"block":"none";
+                if(opening){
+                    const snap=await db.ref("postComments/"+id).once("value");
+                    const comments=snap.val()||{};commentList.innerHTML="";
+                    Object.values(comments).sort((a,b)=>(a.time||0)-(b.time||0)).forEach(cm=>{
+                        const item=document.createElement("div");item.className="post-comment";
+                        const b=document.createElement("b");b.textContent=(cm.user||"") + ": ";
+                        item.append(b,document.createTextNode(cm.text||""));commentList.appendChild(item);
+                    });
+                    if(!commentList.children.length){const empty=document.createElement("div");empty.style.cssText="font-size:11px;color:#9aa9c2";empty.textContent="Комментариев пока нет";commentList.appendChild(empty);}
+                }
+            };
+            c.appendChild(div);
+        });
+    };
+    postsUnsub.on("value",postsCallback);
+}
+window.togglePostLike = async function(id){
+    if(!me)return;
+    const ref=db.ref("postLikes/"+id+"/"+me),s=await ref.once("value");
+    if(s.val())await ref.remove();else await ref.set(true);
+};
+window.repostPost = async function(id){
+    const p=feedCache[id];if(!p)return;
+    if(!confirm("Сделать репост этой публикации?"))return;
+    await db.ref("posts").push({user:me,text:p.text||"",img:p.img||"",video:p.video||"",time:Date.now(),repostOf:id,originalAuthor:p.user||""});
+    alert("Репост опубликован");
+};
+
+window.deletePost = function(id){ if (!isAdmin(me)) return; db.ref("posts/" + id).remove(); };
+
+function listenAvatarRequests(){
     db.ref("requests/avatar").on("value", snap => {
         const d = snap.val() || {}, c = document.getElementById("avatarRequests");
         c.innerHTML = "";
@@ -539,5 +992,4 @@ window.onload = async () => {
 };
 </script>
 </body>
-</html>stenMessages();
-}
+</html>
