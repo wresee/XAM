@@ -86,7 +86,7 @@ input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid
 .err{color:#ff6b6b;font-size:12px;text-align:center;margin-top:6px}
 
 .remember-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#aab8cf;margin:2px 0 12px}.remember-row input{width:auto;margin:0;accent-color:#6d9cff}
-/* XAM refresh */
+/* Обновление XAM */
 :root{color-scheme:dark;--bg:#090d18;--panel:#121a2b;--panel2:#0d1422;--line:#26344d;--blue:#6d9cff;--cyan:#5eead4;--muted:#9aa9c2}
 body{background:radial-gradient(ellipse at 15% 0%,#1b2b50 0,transparent 42%),radial-gradient(ellipse at 100% 100%,#142b3c 0,transparent 35%),var(--bg);padding:16px}
 .card{background:linear-gradient(160deg,rgba(20,29,47,.98),rgba(12,18,31,.98));border:1px solid #2a3a56;border-radius:22px;box-shadow:0 24px 80px #0008;max-width:520px;min-height: min(88vh,820px);backdrop-filter:blur(16px);padding:18px}
@@ -120,6 +120,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 .gift-row,.notif-card,.mod-row{background:#101a2b;border-color:#2b3c58;border-radius:11px}
 .avatar,.avatar-empty{border-color:#6d9cff;box-shadow:0 0 0 4px #6d9cff18}
 @media(max-width:480px){body{padding:0}.card{height:100dvh;min-height:100dvh;max-height:none;border-radius:0;border:0;padding:14px}.topbar{font-size:12px}.mb{padding:5px 6px;margin-left:2px}.tab{font-size:11px}}
+.admin-menu-btn{display:none!important;background:linear-gradient(110deg,#8b5cf6,#477ff0)!important;border-color:#8b5cf6!important;color:#fff!important}
+.admin-menu-btn.visible{display:inline-block!important}
+.admin-overlay{display:none;position:fixed;inset:0;z-index:120;background:#050914dd;backdrop-filter:blur(10px);padding:14px;align-items:center;justify-content:center}
+.admin-overlay.active{display:flex}
+.admin-dashboard{width:100%;max-width:440px;max-height:90vh;overflow:auto;background:linear-gradient(155deg,#17243b,#0c1424);border:1px solid #405779;border-radius:20px;padding:16px;box-shadow:0 25px 90px #000b}
+.admin-dashboard h2{font-size:19px;color:#a8c5ff;margin:3px 30px 12px 0}
+.admin-stat{background:#0b1526;border:1px solid #304463;border-radius:14px;padding:13px;margin:9px 0}
+.admin-stat small{display:block;color:#9aa9c2;font-size:12px}
+.admin-stat strong{font-size:30px;color:#5eead4;display:block;margin-top:3px}
+.admin-section-title{font-size:13px;color:#a8c5ff;margin:13px 0 7px}
+.admin-online-list,.admin-activity-list{max-height:180px;overflow:auto}
+.admin-online-item,.admin-activity-item{background:#0b1526;border:1px solid #263a57;border-radius:9px;padding:8px 10px;margin:5px 0;font-size:12px;display:flex;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.online-dot{color:#5eead4;font-weight:700}
+.admin-dash-actions{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+.admin-dash-actions button{flex:1;min-width:120px;padding:10px;border-radius:10px;border:1px solid #3a5275;background:#172945;color:#e8efff;font-weight:600}
 
 </style>
 </head>
@@ -129,7 +144,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 <h1>XAM</h1>
 <input id="username" placeholder="Юзернейм">
 <input id="password" type="password" placeholder="Пароль">
-<label class="remember-row"><input id="rememberMe" type="checkbox" checked> Запомнить аккаунт на этом устройстве</label>
+<label class="remember-row"><input id="rememberMe" type="checkbox" отмечен> Запомнить аккаунт на этом устройстве</label>
 <button class="btn" id="authBtn" onclick="handleAuth()">Войти</button>
 <div class="sw">Нет аккаунта? <span id="toggleText" onclick="toggleMode()">Зарегистрироваться</span></div>
 <div class="err" id="authErr"></div>
@@ -140,12 +155,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 <div>Вы: <b id="currentUser">—</b></div>
 <div>
 <button class="mb" id="notifBtn" onclick="openNotif()" style="display:none">🔔</button>
+<button class="mb admin-menu-btn" id="adminMenuBtn" onclick="openAdminMenu()">⚙ Админ</button>
 <button class="mb" onclick="reloadData()">🔄</button>
 <button class="mb" onclick="openProfile(me)">Профиль</button>
 <button class="mb" onclick="logout()">Выйти</button>
 </div>
 </div>
-<div class="coinbar"><span>Бублики: <span class="co" id="coinsDisplay">0</span></span><button class="beg-btn" id="begBtn" onclick="beg()">Попрошайничать +10</button></div>
+<div class="coinbar"><span>Публикации: <span class="co" id="coinsDisplay">0</span></span><button class="beg-btn" id="begBtn" onclick="beg()">Попрошайничать +10</button></div>
 <div class="tabs">
 <div class="tab active" id="tabChats" onclick="showTab('chats')">Общие чаты</div>
 <div class="tab" id="tabPM" onclick="showTab('pm')">ЛС</div>
@@ -188,6 +204,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 </div>
 </div>
 
+<div class="admin-overlay" id="adminMenuOverlay" onclick="if(event.target===this)closeAdminMenu()"><div class="admin-dashboard">
+<button class="po-close" onclick="closeAdminMenu()">✕</button>
+<h2>⚙ Панель владельца XAM</h2>
+<div class="admin-stat"><small>Пользователей прямо сейчас</small><strong id="onlineCount">0</strong></div>
+<div class="admin-section-title">🟢 Сейчас в сети</div>
+<div class="admin-online-list" id="onlineUsers"><div style="color:#9aa9c2;font-size:12px">Загрузка...</div></div>
+<div class="admin-section-title">🕘 Последние входы</div>
+<div class="admin-activity-list" id="adminActivity"><div style="color:#9aa9c2;font-size:12px">Пока нет записей</div></div>
+<div class="admin-dash-actions"><button onclick="goToAdminPanel()">Открыть админ-панель</button><button onclick="refreshPresenceView()">Обновить</button></div>
+<div style="font-size:10px;color:#71829e;margin-top:10px">Это меню отображается только для wresee1488.</div>
+</div></div>
+
 <div class="po" id="profileOverlay"><div class="pm">
 <button class="po-close" onclick="closeProfile()">✕</button>
 <div id="profAvatarWrap"></div>
@@ -215,7 +243,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 <button class="po-close" onclick="closeGiftModal()">✕</button>
 <h3>Подарить подарок</h3>
 <div id="giftChoose"></div>
-<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;justify-content:center"><input type="checkbox" id="giftAnon" style="width:auto;margin:0"> Анонимно</label>
+<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;justify-content:center"><input type="checkbox" id="giftAnon" style="width:auto;margin:0"> Анонно</label>
 <input id="giftComment" placeholder="Комментарий...">
 <button class="lb" onclick="sendGift()">Отправить</button>
 </div></div>
@@ -225,8 +253,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 
 <h3 style="text-align:center">🔔 Уведомления</h3>
 <div id="notifAdminForm" style="display:none;margin-bottom:10px">
 <input id="notifTitle" placeholder="Заголовок">
-<textarea id="notifText" placeholder="Текст уведомления..." rows="3"></textarea>
-<button class="lb" onclick="sendNotif()">Отправить уведомление</button>
+<textarea id="notifText" Placeholder="Текст уведомлений..." rows="3"></textarea>
+<button class="lb" onclick="sendNotif()">Отправить.</button>
 </div>
 <div id="notifList"></div>
 </div></div>
@@ -266,14 +294,15 @@ const GIFTS = [
 let loginMode = true, me = "", room = "moscow", data = {}, viewed = "", pmUser = "", postMedia = "", postMediaType = "", lastLikeTime = 0;
 let unsub = null, roomCallback = null, pmUnsub = null, pmListUnsub = null, notifUnsub = null;
 let selectedGift = null;
+let presenceRef = null, presenceSessionRef = null, presenceListener = null, activityListener = null;
 
 function isAdmin(u){ return (u||"").trim().toLowerCase() === ADMIN.toLowerCase(); }
 function pmKey(a,b){ return "pm_" + [a,b].sort().join("_"); }
-function esc(t){ return t.replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m])); }
+function esc(t){ return t.replace(/[&<>"']/g, m => ({"&":"&","<":"<",">":">",'"':""","'":"'"}[m])); }
 function escA(t){ return t.replace(/'/g, "\\'"); }
 function fmtTime(ts){ const d = new Date(ts); return d.toLocaleDateString("ru-RU") + " " + d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}); }
 
-async function getUser(u, tries=3){
+асинхронная функция getUser(u, tries=3){
     for (let i=0; i<tries; i++) {
         try {
             const s = await db.ref("users/" + u).once("value");
@@ -332,13 +361,13 @@ window.handleAuth = async function(){
     if (u.length < 2 || p.length < 3) { err.textContent = "Юз 2+, пароль 3+"; return; }
     try {
         const usr = await getUser(u);
-        if (loginMode) {
-            if (!usr) { err.textContent = "Пользователь не найден"; return; }
-            if (usr.password !== p) { err.textContent = "Неверный пароль"; return; }
+        если (loginMode) {
+            if (!usr) { err.textContent = "Пользователь не найден"; возвращаться; }
+            if (usr.password !== p) { err.textContent = "Неверный пароль"; возвращаться; }
             login(u, usr);
         } else {
-            if (usr) { err.textContent = "Такой юз уже занят"; return; }
-            if (u.toLowerCase() === ADMIN.toLowerCase()) { err.textContent = "Ник зарезервирован"; return; }
+            if (usr) { err.textContent = "Такой юз уже занят"; возвращаться; }
+            if (u.toLowerCase() === ADMIN.toLowerCase()) { err.textContent = "Ник зарезервирован"; возвращаться; }
             const nu = {password:p, coins:0, vip:false, lastBeg:0, likes:0, avatar:"", gifts:[]};
             await saveUser(u, nu);
             login(u, nu);
@@ -360,15 +389,24 @@ function login(u, d){
     updateCoins();
     document.getElementById("adminPanel").style.display = isAdmin(u) ? "block" : "none";
     document.getElementById("notifBtn").style.display = isAdmin(u) ? "inline-block" : "none";
-    if (isAdmin(u)) { loadUsers(); listenAvatarRequests(); listenPostRequests(); }
+    document.getElementById("adminMenuBtn").classList.toggle("visible", isAdmin(u));
+    startPresence(u);
+    if (isAdmin(u)) { loadUsers(); listenAvatarRequests(); listenPostRequests(); listenAdminPresence(); }
     listenNotifs();
-    showTab("chats");
+    showTab("чаты");
     listenMessages();
 }
 
 window.logout = function(){
     localStorage.removeItem("chat_current");
     sessionStorage.removeItem("chat_current");
+    stopPresence();
+    if (window.__xamAdminPresenceRef && window.__xamAdminPresenceHandler) window.__xamAdminPresenceRef.off("value", window.__xamAdminPresenceHandler);
+    if (window.__xamActivityRef && window.__xamActivityHandler) window.__xamActivityRef.off("value", window.__xamActivityHandler);
+    window.__xamAdminPresenceRef = window.__xamAdminPresenceHandler = window.__xamActivityRef = window.__xamActivityHandler = null;
+    if (activityListener) { db.ref("activity").off("value", activityListener); activityListener = null; }
+    document.getElementById("adminMenuBtn").classList.remove("visible");
+    closeAdminMenu();
     me = "";
     if (unsub && roomCallback) { unsub.off("value", roomCallback); unsub = null; roomCallback = null; }
     if (pmUnsub) { pmUnsub(); pmUnsub = null; }
@@ -383,10 +421,10 @@ window.logout = function(){
 };
 
 window.reloadData = async function(){
-    if (!me) return;
+    если (!me) return;
     try {
         const usr = await getUser(me);
-        if (usr) {
+        если (usr) {
             data = usr;
             if (data.likes === undefined) data.likes = 0;
             if (data.gifts === undefined) data.gifts = [];
@@ -395,6 +433,75 @@ window.reloadData = async function(){
         }
     } catch(e) { alert("Не удалось обновить данные"); }
 };
+
+// Присутствие: каждая вкладка получает отдельную сессию; Firebase удалил ее при потере соединения.
+function startPresence(username){
+    stopPresence();
+    const connectedRef = db.ref(".info/connected");
+    const handler = snap => {
+        if (snap.val() !== true || !me || me !== username) return;
+        const userPresenceRef = db.ref("presence/" + username);
+        const sessionRef = userPresenceRef.push();
+        presenceRef = connectedRef;
+        presenceSessionRef = sessionRef;
+        sessionRef.onDisconnect().remove().then(() => {
+            sessionRef.set({online:true, since:firebase.database.ServerValue.TIMESTAMP});
+            if (isAdmin(username)) refreshPresenceView();
+        }).catch(err => console.warn("Ошибка настройки присутствия", err));
+    };
+    connectedRef.on("value", handler);
+    presenceRef = connectedRef;
+    presenceListener = handler;
+    db.ref("activity").push({user:username, type:"login", time:firebase.database.ServerValue.TIMESTAMP});
+}
+function stopPresence(){
+    if (presenceRef && presenceListener) presenceRef.off("value", presenceListener);
+    if (presenceSessionRef) presenceSessionRef.remove().catch(()=>{});
+    presenceRef = null; presenceSessionRef = null; presenceListener = null;
+}
+function listenAdminPresence(){
+    если (!isAdmin(me)) return;
+    if (presenceListener && presenceRef && presenceRef.toString().includes("presence")) return;
+    const ref = db.ref("presence");
+    const handler = snap => renderPresence(snap.val() || {});
+    ref.on("value", handler);
+    // Этот обработчик, предназначенный только для администраторов, следует держать отдельно от обработчика подключений.
+    window.__xamAdminPresenceRef = ref;
+    window.__xamAdminPresenceHandler = handler;
+}
+function renderPresence(all){
+    если (!isAdmin(me)) return;
+    const users = Object.entries(all).filter(([,sessions]) => sessions && Object.keys(sessions).length);
+    const count = document.getElementById("onlineCount");
+    const list = document.getElementById("onlineUsers");
+    if (!count || !list) return;
+    count.textContent = users.length;
+    list.innerHTML = "";
+    if (!users.length){ list.innerHTML = '<div style="color:#9aa9c2;font-size:12px">Сейчас никого нет в сети</div>'; возвращаться; }
+    users.sort((a,b)=>a[0].localeCompare(b[0]));
+    users.forEach(([username,sessions])=>{
+        const div=document.createElement("div"); div.className="admin-online-item";
+        const since = Math.max(...Object.values(sessions).map(x => Number(x && x.since) || 0));
+        div.innerHTML='<span><span class="online-dot">●</span> '+esc(username)+'</span><span style="color:#9aa9c2">'+Object.keys(sessions).length+' сесс. · '+(since?fmtTime(since):'сейчас')+'</span>';
+        list.appendChild(div);
+    });
+}
+function listenAdminActivity(){
+    если (!isAdmin(me)) return;
+    const ref=db.ref("activity").limitToLast(12);
+    const handler=snap=>{
+        const list = document.getElementById("adminActivity"); if (!list) return;
+        const entries=Object.values(snap.val()||{}).sort((a,b)=>(b.time||0)-(a.time||0));
+        list.innerHTML="";
+        if(!entries.length){list.innerHTML='<div style="color:#9aa9c2;font-size:12px">Пока нет записей</div>';return;}
+        entries.forEach(item=>{const div=document.createElement("div");div.className="admin-activity-item";div.innerHTML='<span>'+esc(item.user||"?")+' — вход</span><span style="color:#9aa9c2">'+(item.time?fmtTime(item.time):"...")+'</span>';list.appendChild(div);});
+    };
+    ref.on("value",handler); window.__xamActivityRef=ref; window.__xamActivityHandler=handler;
+}
+window.openAdminMenu = function() { if (!isAdmin(me)) return; document.getElementById("adminMenuOverlay").classList.add("active"); refreshPresenceView(); };
+window.closeAdminMenu=function(){ document.getElementById("adminMenuOverlay").classList.remove("active"); };
+window.goToAdminPanel = function() { if (!isAdmin(me)) return; closeAdminMenu(); document.getElementById("adminPanel").scrollIntoView({behavior:"smooth", block:"start"}); };
+window.refreshPresenceView = function() { if (!isAdmin(me)) return; db.ref("presence").once("value").then(s => renderPresence(s.val() || {})); db.ref("activity").limitToLast(12).once("value").then(s=>{const list=document.getElementById("adminActivity");if(!list)return;const entries=Object.values(s.val()||{}).sort((a,b)=>(b.time||0)-(a.time||0));list.innerHTML="";if(!entries.length){list.innerHTML='<div style="color:#9aa9c2;font-size:12px">Пока нет записей</div>';return;}entries.forEach(item=>{const div=document.createElement("div");div.className="admin-activity-item";div.innerHTML='<span>'+esc(item.user||"?")+' — вход</span><span style="color:#9aa9c2">'+(item.time?fmtTime(item.time):"...")+'</span>';list.appendChild(div);});}); };
 
 function updateCoins(){
     document.getElementById("coinsDisplay").textContent = data.coins || 0;
@@ -432,7 +539,7 @@ window.switchRoom = async function(){
     const s = document.getElementById("roomSelect").value;
     if (s === "vip" && !data.vip) {
         if ((data.coins || 0) < VIP) {
-            alert("Нужен VIP (50 бубликов). У тебя " + (data.coins||0));
+            alert("Нужен VIP (50 публикаций). У тебя " + (data.coins||0));
             document.getElementById("roomSelect").value = room;
             return;
         }
@@ -442,14 +549,14 @@ window.switchRoom = async function(){
         updateCoins();
         alert("VIP куплен!");
     }
-    room = s;
+    комната = s;
     document.getElementById("messages").innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Загрузка чата…</div>';
     listenMessages();
 };
 
 window.sendMessage = async function(){
     const i = document.getElementById("msgInput"), t = i.value.trim();
-    if (!t) return;
+    если (!t) return;
     await db.ref("rooms/" + room).push({author:me, text:t, time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}), createdAt:Date.now()});
     i.value = "";
 };
@@ -465,7 +572,7 @@ function listenMessages(){
         if (activeRoom !== room || !me) return;
         const d = snap.val() || {}, e = Object.entries(d);
         c.innerHTML = "";
-        if (!e.length) {
+        если (!e.length) {
             c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Пока нет сообщений в этом чате</div>';
             return;
         }
@@ -485,11 +592,11 @@ window.deleteMessage = function(id){ if (!isAdmin(me)) return; db.ref("rooms/" +
 
 window.startNewPM = async function(){
     const o = document.getElementById("pmNewUser").value.trim();
-    if (!o) return;
-    if (o === me) { alert("Нельзя себе"); return; }
+    если (!o) return;
+    if (o === me) { alert("Нельзя себе"); возвращаться; }
     try {
         const u = await getUser(o);
-        if (!u) { alert("Нет такого"); return; }
+        if (!u) { alert("Нет такого"); возвращаться; }
         openPM(o);
     } catch(e) { alert("Ошибка сети, попробуй снова"); }
 };
@@ -516,7 +623,7 @@ function listenPM(){
     pmUnsub = db.ref("pm/" + k).on("value", snap => {
         const d = snap.val() || {}, e = Object.entries(d);
         c.innerHTML = "";
-        if (!e.length) {
+        если (!e.length) {
             c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Нет сообщений</div>';
             return;
         }
@@ -547,13 +654,13 @@ function listenPMList(){
         const d = snap.val() || {}, keys = Object.keys(d), mine = [];
         keys.forEach(k => {
             const parts = k.replace("pm_","").split("_");
-            if (parts.includes(me)) {
+            если (parts.includes(me)) {
                 const o = parts.find(p => p !== me), msgs = Object.values(d[k] || {});
                 mine.push({other:o, last:msgs[msgs.length-1]});
             }
         });
         l.innerHTML = "";
-        if (!mine.length) {
+        если (!mine.length) {
             l.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Нет переписок</div>';
             return;
         }
@@ -568,14 +675,14 @@ function listenPMList(){
 }
 
 window.openProfile = async function(u){
-    if (!u) u = me;
-    if (!u) return;
+    если (!u) u = me;
+    если (!u) return;
     const usr = await getUser(u);
-    if (!usr) { alert("Нет профиля"); return; }
+    if (!usr) { alert("Нет профиля"); возвращаться; }
     viewed = u;
     const wrap = document.getElementById("profAvatarWrap");
     wrap.innerHTML = "";
-    if (usr.avatar) {
+    если (usr.avatar) {
         const img = document.createElement("img");
         img.className = "avatar";
         img.src = usr.avatar;
@@ -583,14 +690,14 @@ window.openProfile = async function(u){
     } else {
         wrap.innerHTML = `<div class="avatar-empty">${(u[0]||"?").toUpperCase()}</div>`;
     }
-    document.getElementById("profTitle").textContent = u === me ? "Ваш профиль" : "Профиль";
+    document.getElementById("profTitle").textContent = u === меня? "Ваш профиль" : "Профиль";
     document.getElementById("profUser").textContent = u;
     document.getElementById("profCoins").textContent = usr.coins || 0;
     document.getElementById("profVip").textContent = usr.vip ? "да" : "нет";
     document.getElementById("profLikes").textContent = usr.likes || 0;
     const lb = document.getElementById("likeBtn");
     if (u === me) { lb.disabled = true; lb.textContent = "Это вы"; }
-    else { lb.disabled = false; lb.textContent = "❤ Поставить лайк"; }
+    еще {lb.disabled = ложь; lb.textContent = "❤ Поставить лайк"; }
     document.getElementById("pmFromProfileBtn").style.display = u === me ? "none" : "block";
     document.getElementById("avatarChangeBlock").style.display = u === me ? "block" : "none";
     renderGifts(usr, u);
@@ -610,7 +717,7 @@ function renderGifts(usr, target){
             return `<div class="gift-item"><img class="gift-mini" src="${f?f.img:''}" alt=""><div><b>${esc(f?f.name:g.id)}</b> — от ${esc(from)}, ${when}${comment}</div></div>`;
         }).join("")
         : "";
-    if (target === me) {
+    если (target === me) {
         block.innerHTML = "<div style='font-size:12px;color:#8b93a7'>Нельзя дарить себе</div>";
         return;
     }
@@ -620,7 +727,7 @@ function renderGifts(usr, target){
 window.openGiftModal = function(gid){
     if (!viewed || viewed === me) return;
     selectedGift = GIFTS.find(g => g.id === gid);
-    if (!selectedGift) return;
+    если (!selectedGift) return;
     document.getElementById("giftChoose").innerHTML = `<div class="gift-row" style="justify-content:center"><img class="gift-img" src="${selectedGift.img}" alt=""><b>${selectedGift.name}</b> — ${selectedGift.price} б.</div>`;
     document.getElementById("giftAnon").checked = false;
     document.getElementById("giftComment").value = "";
@@ -634,14 +741,14 @@ window.closeGiftModal = function(){
 
 window.sendGift = async function(){
     if (!selectedGift || !viewed || viewed === me) return;
-    if ((data.coins || 0) < selectedGift.price) { alert("Не хватает бубликов"); return; }
+    if ((data.coins || 0) < selectedGift.price) { alert("Не хватает бубликов"); возвращаться; }
     const anon = document.getElementById("giftAnon").checked;
     const comment = document.getElementById("giftComment").value.trim();
     data.coins -= selectedGift.price;
     await saveUser(me, data);
     updateCoins();
     const rec = await getUser(viewed);
-    if (!rec) return;
+    если (!rec) return;
     rec.gifts = rec.gifts || [];
     rec.gifts.push({id:selectedGift.id, from:me, anon:anon, comment:comment, time:Date.now()});
     await saveUser(viewed, rec);
@@ -655,29 +762,29 @@ window.closeProfile = function(){ document.getElementById("profileOverlay").clas
 window.likeViewedProfile = async function(){
     if (!viewed || viewed === me) return;
     const now = Date.now();
-    if (now - lastLikeTime < LIKE_CD) { alert("Подожди немного"); return; }
+    if (сейчас - LastLikeTime < LIKE_CD) { alert("Подожди немного"); возвращаться; }
     const u = await getUser(viewed);
-    if (!u) return;
+    если (!u) return;
     u.likes = (u.likes || 0) + 1;
     await saveUser(viewed, u);
     document.getElementById("profLikes").textContent = u.likes;
-    lastLikeTime = now;
+    lastLikeTime = сейчас;
 };
 
 window.pmFromProfile = function(){
     if (!viewed || viewed === me) return;
     closeProfile();
     showTab("pm");
-    openPM(viewed);
+    openPM(просмотрено);
 };
 
 window.sendAvatarRequest = async function(e){
     const file = e.target.files[0];
-    if (!file) return;
+    если (!файл) вернуть;
     try {
         const base64 = await compressImage(file, 200);
         await db.ref("requests/avatar").push({user:me, url:base64, time:Date.now()});
-        alert("Аватарка отправлена на модерацию");
+        alert("Аватарка отправлена ​​на модерацию");
         e.target.value = "";
     } catch (err) { alert("Ошибка картинки"); }
 };
@@ -685,13 +792,13 @@ window.sendAvatarRequest = async function(e){
 window.openNewPost = function(){ document.getElementById("newPostOverlay").classList.add("active"); };
 window.closeNewPost = function(){
     document.getElementById("newPostOverlay").classList.remove("active");
-    postMedia = ""; postMediaType = "";
+    постМедиа = ""; постМедиаТип = "";
     document.getElementById("postImgPreview").innerHTML = "";
 };
 
 window.pickPostImage = async function(e){
     const file = e.target.files[0];
-    if (!file) return;
+    если (!файл) вернуть;
     try {
         postMedia = await compressImage(file, 600);
         postMediaType = "image";
@@ -701,8 +808,8 @@ window.pickPostImage = async function(e){
 
 window.pickPostVideo = async function(e){
     const file = e.target.files[0];
-    if (!file) return;
-    if (file.size > 8 * 1024 * 1024) { alert("Видео больше 8 МБ — уменьшите"); return; }
+    если (!файл) вернуть;
+    if (file.size > 8 * 1024 * 1024) { alert("Видео больше 8 МБ — уменьшите"); возвращаться; }
     try {
         postMedia = await readVideoBase64(file);
         postMediaType = "video";
@@ -712,11 +819,11 @@ window.pickPostVideo = async function(e){
 
 window.sendPostRequest = async function(){
     const text = document.getElementById("postText").value.trim();
-    if (!text && !postMedia) { alert("Нужен текст или медиа"); return; }
+    if (!text && !postMedia) { alert("Нужен текст или медиа"); возвращаться; }
     await db.ref("requests/post").push({user:me, text:text, img:postMediaType === "image" ? postMedia : "", video:postMediaType === "video" ? postMedia : "", time:Date.now()});
-    alert("Пост отправлен на модерацию");
+    alert("Отправлено на модерацию");
     document.getElementById("postText").value = "";
-    postMedia = ""; postMediaType = "";
+    постМедиа = ""; постМедиаТип = "";
     document.getElementById("postImgPreview").innerHTML = "";
     closeNewPost();
 };
@@ -736,7 +843,7 @@ function listenPosts(){
         c.innerHTML = "";
         const entries = shuffleFeed(Object.entries(feedCache));
         if(!entries.length){
-            c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Постов пока нет</div>';
+            c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Сообщений пока нет</div>';
             return;
         }
         entries.forEach(([id,p]) => {
@@ -744,7 +851,7 @@ function listenPosts(){
             div.className = "post-card";
             const author = document.createElement("div");
             author.className = "post-author";
-            author.textContent = p.user || "Пользователь";
+            автор.textContent = p.user || «Пользователь»;
             author.style.cursor = "pointer";
             author.onclick = () => openProfile(p.user);
             div.appendChild(author);
@@ -780,7 +887,7 @@ function listenPosts(){
             const repost=document.createElement("button");
             repost.className="post-action";repost.textContent="↗ Репост";
             repost.onclick=()=>repostPost(id);
-            actions.append(like,commentBtn,repost);
+            actions.append(like, commentBtn, repost);
             if(isAdmin(me)){const del=document.createElement("button");del.className="post-action";del.textContent="Удалить";del.onclick=()=>deletePost(id);actions.appendChild(del);}
             div.appendChild(actions);
             const commentArea=document.createElement("div");
@@ -791,7 +898,7 @@ function listenPosts(){
             const input=document.createElement("input");input.placeholder="Написать комментарий…";
             const send=document.createElement("button");send.textContent="➤";
             const sendComment=async()=>{
-                const text=input.value.trim();if(!text)return;
+                const text = input.value.trim(); if (!text) return;
                 await db.ref("postComments/"+id).push({user:me,text,time:Date.now()});
                 input.value="";
             };
@@ -805,7 +912,7 @@ function listenPosts(){
                     const comments=snap.val()||{};commentList.innerHTML="";
                     Object.values(comments).sort((a,b)=>(a.time||0)-(b.time||0)).forEach(cm=>{
                         const item=document.createElement("div");item.className="post-comment";
-                        const b=document.createElement("b");b.textContent=(cm.user||"") + ": ";
+                        const b = document.createElement("b"); b.textContent = (cm.user||"") + ": ";
                         item.append(b,document.createTextNode(cm.text||""));commentList.appendChild(item);
                     });
                     if(!commentList.children.length){const empty=document.createElement("div");empty.style.cssText="font-size:11px;color:#9aa9c2";empty.textContent="Комментариев пока нет";commentList.appendChild(empty);}
@@ -823,7 +930,7 @@ window.togglePostLike = async function(id){
 };
 window.repostPost = async function(id){
     const p=feedCache[id];if(!p)return;
-    if(!confirm("Сделать репост этой публикации?"))return;
+    if(!confirm("Сделать репост этой публикации?")) return;
     await db.ref("posts").push({user:me,text:p.text||"",img:p.img||"",video:p.video||"",time:Date.now(),repostOf:id,originalAuthor:p.user||""});
     alert("Репост опубликован");
 };
@@ -858,7 +965,7 @@ function listenAvatarRequests(){
 
 window.approveAvatar = async function(id, user, url){
     const usr = await getUser(user);
-    if (!usr) return;
+    Если (!usr) вернуть;
     usr.avatar = url;
     await saveUser(user, usr);
     await db.ref("requests/avatar/" + id).remove();
@@ -875,12 +982,12 @@ function listenPostRequests(){
             const div = document.createElement("div");
             div.className = "mod-row";
             div.innerHTML = `<b>${esc(r.user)}</b>: ${esc(r.text||"")}<br>`;
-            if (r.img) {
+            если (r.img) {
                 const img = document.createElement("img");
                 img.src = r.img;
                 div.appendChild(img);
             }
-            if (r.video) {
+            если (r.video) {
                 const v = document.createElement("video");
                 v.src = r.video;
                 v.controls = true;
@@ -916,8 +1023,8 @@ function listenNotifs(){
         const d = snap.val() || {}, e = Object.entries(d);
         const c = document.getElementById("notifList");
         c.innerHTML = "";
-        if (!e.length) {
-            c.innerHTML = '<div style="color:#8b93a7;font-size:13px;text-align:center">Пока уведомлений нет</div>';
+        если (!e.length) {
+            c.innerHTML = '<div style="color:#8b93a7;font-size:13px;text-align:center">Пока ссылки нет</div>';
             return;
         }
         e.forEach(([, n]) => {
@@ -937,10 +1044,10 @@ window.openNotif = function(){
 window.closeNotif = function(){ document.getElementById("notifOverlay").classList.remove("active"); };
 
 window.sendNotif = async function(){
-    if (!isAdmin(me)) return;
+    если (!isAdmin(me)) return;
     const title = document.getElementById("notifTitle").value.trim();
     const text = document.getElementById("notifText").value.trim();
-    if (!title && !text) { alert("Введите заголовок или текст"); return; }
+    if (!title && !text) { alert("Введите заголовок или текст"); возвращаться; }
     await db.ref("notifications").push({title:title, text:text, time:Date.now()});
     document.getElementById("notifTitle").value = "";
     document.getElementById("notifText").value = "";
@@ -948,23 +1055,23 @@ window.sendNotif = async function(){
 };
 
 window.adminGiveCoins = async function(){
-    if (!isAdmin(me)) return;
+    если (!isAdmin(me)) return;
     const u = document.getElementById("adminUser").value.trim();
     const c = parseInt(document.getElementById("adminCoins").value) || 0;
-    if (!u || !c) return;
+    если (!u || !c) return;
     const usr = await getUser(u);
-    if (!usr) { alert("Нет юзера"); return; }
+    if (!usr) { alert("Нет юзера"); возвращаться; }
     usr.coins = (usr.coins || 0) + c;
     await saveUser(u, usr);
     alert(`Выдано ${c} для ${u}`);
 };
 
 window.adminGiveVip = async function(){
-    if (!isAdmin(me)) return;
+    если (!isAdmin(me)) return;
     const u = document.getElementById("adminVipUser").value.trim();
-    if (!u) return;
+    если (!u) return;
     const usr = await getUser(u);
-    if (!usr) { alert("Нет юзера"); return; }
+    if (!usr) { alert("Нет юзера"); возвращаться; }
     usr.vip = true;
     await saveUser(u, usr);
     alert(`VIP для ${u}`);
@@ -985,9 +1092,9 @@ function loadUsers(){
 
 window.onload = async () => {
     const s = localStorage.getItem("chat_current") || sessionStorage.getItem("chat_current");
-    if (s) {
+    если (s) {
         const u = await getUser(s);
-        if (u) login(s, u);
+        если (u) login(s, u);
     }
 };
 </script>
