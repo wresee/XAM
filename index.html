@@ -793,7 +793,6 @@ function approvePost(id, user, text, img, video){
 
 function rejectPost(id){ db.ref("requests/post/" + id).remove(); }
 
-// Уведомления
 function listenNotifs(){
     if (notifUnsub) { notifUnsub(); notifUnsub = null; }
     notifUnsub = db.ref("notifications").on("value", snap => {
