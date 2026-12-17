@@ -54,7 +54,7 @@ input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid
 .ul{max-height:90px;overflow-y:auto;font-size:11px;color:#8b93a7;margin-top:4px}
 .po{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;justify-content:center;align-items:center;padding:14px}
 .po.active{display:flex}
-.pm{background:#181c24;border:1px solid #262c38;border-radius:14px;padding:16px;width:100%;max-width:340px;text-align:center;max-height:88vh;overflow-y:auto}
+.pm{background:#181c24;border:1px solid #262c38;border-radius:14px;padding:16px;width:100%;max-width:340px;text-align:center;max-height:88vh;overflow-y:auto;position:relative}
 .pm h3{color:#4f8cff;margin-bottom:8px}
 .pm p{font-size:13px;margin-bottom:5px}
 .likes{color:#f5b942;font-weight:700}
@@ -62,6 +62,7 @@ input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid
 .lb{background:#ff4d4d;border:none;color:#fff;font-weight:600}
 .pob{background:none;border:1px solid #4f8cff;color:#4f8cff;font-weight:600}
 .cp{background:none;border:1px solid #262c38;color:#e8ecf5}
+.po-close{position:absolute;top:8px;right:10px;background:none;border:none;color:#8b93a7;font-size:18px;cursor:pointer;font-weight:bold;z-index:2}
 .avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #4f8cff;margin:0 auto 6px;display:block;background:#11141c}
 .avatar-empty{width:64px;height:64px;border-radius:50%;background:#262c38;border:2px solid #4f8cff;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#4f8cff}
 .mod-row{background:#11141c;border:1px solid #262c38;border-radius:8px;padding:6px;margin-bottom:5px;font-size:12px}
@@ -82,6 +83,7 @@ input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid
 .notif-title{font-weight:700;color:#f5b942;font-size:13px}
 .notif-text{font-size:13px;margin-top:4px}
 .notif-time{font-size:10px;color:#8b93a7;margin-top:4px}
+.err{color:#ff6b6b;font-size:12px;text-align:center;margin-top:6px}
 </style>
 </head>
 <body>
@@ -92,13 +94,15 @@ input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid
 <input id="password" type="password" placeholder="Пароль">
 <button class="btn" id="authBtn" onclick="handleAuth()">Войти</button>
 <div class="sw">Нет аккаунта? <span id="toggleText" onclick="toggleMode()">Зарегистрироваться</span></div>
+<div class="err" id="authErr"></div>
 </div>
 
 <div id="chatScreen">
 <div class="topbar">
 <div>Вы: <b id="currentUser">—</b></div>
 <div>
-<button class="mb" id="notifBtn" onclick="openNotif()" style="display:none">🔔 Уведомления</button>
+<button class="mb" id="notifBtn" onclick="openNotif()" style="display:none">🔔</button>
+<button class="mb" onclick="reloadData()">🔄</button>
 <button class="mb" onclick="openProfile(me)">Профиль</button>
 <button class="mb" onclick="logout()">Выйти</button>
 </div>
@@ -147,6 +151,7 @@ input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid
 </div>
 
 <div class="po" id="profileOverlay"><div class="pm">
+<button class="po-close" onclick="closeProfile()">✕</button>
 <div id="profAvatarWrap"></div>
 <h3 id="profTitle">Профиль</h3>
 <p>Юз: <b id="profUser">—</b></p><p>Бублики: <span id="profCoins">0</span></p><p>VIP: <span id="profVip">нет</span></p><p>Лайки: <span class="likes" id="profLikes">0</span></p>
@@ -156,29 +161,29 @@ input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid
 <div class="gift-list" id="giftList"></div>
 <h3 style="margin-top:10px;font-size:14px;color:#f5b942">Подарки</h3>
 <div id="giftBlock"></div>
-<button class="cp" onclick="closeProfile()">Закрыть</button>
 </div></div>
 
 <div class="po" id="newPostOverlay"><div class="pm">
+<button class="po-close" onclick="closeNewPost()">✕</button>
 <h3>Новый пост</h3>
 <textarea id="postText" placeholder="Текст..." rows="3"></textarea>
 <label class="fl">Выбрать фото<input class="fi" type="file" accept="image/*" onchange="pickPostImage(event)"></label>
 <label class="fl">Выбрать видео<input class="fi" type="file" accept="video/*" onchange="pickPostVideo(event)"></label>
 <div id="postImgPreview" style="margin-top:6px"></div>
 <button class="lb" onclick="sendPostRequest()">Отправить на модерацию</button>
-<button class="cp" onclick="closeNewPost()">Отмена</button>
 </div></div>
 
 <div class="po" id="giftModal"><div class="pm">
+<button class="po-close" onclick="closeGiftModal()">✕</button>
 <h3>Подарить подарок</h3>
 <div id="giftChoose"></div>
 <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;justify-content:center"><input type="checkbox" id="giftAnon" style="width:auto;margin:0"> Анонимно</label>
 <input id="giftComment" placeholder="Комментарий...">
 <button class="lb" onclick="sendGift()">Отправить</button>
-<button class="cp" onclick="closeGiftModal()">Отмена</button>
 </div></div>
 
 <div class="po" id="notifOverlay"><div class="pm" style="text-align:left;max-width:380px">
+<button class="po-close" onclick="closeNotif()">✕</button>
 <h3 style="text-align:center">🔔 Уведомления</h3>
 <div id="notifAdminForm" style="display:none;margin-bottom:10px">
 <input id="notifTitle" placeholder="Заголовок">
@@ -186,7 +191,6 @@ input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid
 <button class="lb" onclick="sendNotif()">Отправить уведомление</button>
 </div>
 <div id="notifList"></div>
-<button class="cp" onclick="closeNotif()">Закрыть</button>
 </div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -205,8 +209,7 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
-const ADMIN = "wresee", VIP = 50, CD = 300000, LIKE_CD = 30000;
-
+const ADMIN = "wresee1488", VIP = 50, CD = 300000, LIKE_CD = 30000;
 const GIFTS = [
     {id:"heart", img:"https://cdn-icons-png.flaticon.com/512/833/833472.png", name:"Сердце", price:10},
     {id:"rose", img:"https://cdn-icons-png.flaticon.com/512/1865/1865269.png", name:"Роза", price:20},
@@ -232,7 +235,17 @@ function esc(t){ return t.replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":
 function escA(t){ return t.replace(/'/g, "\\'"); }
 function fmtTime(ts){ const d = new Date(ts); return d.toLocaleDateString("ru-RU") + " " + d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}); }
 
-function getUser(u){ return db.ref("users/" + u).once("value").then(s => s.exists() ? s.val() : null); }
+async function getUser(u, tries=3){
+    for (let i=0; i<tries; i++) {
+        try {
+            const s = await db.ref("users/" + u).once("value");
+            return s.exists() ? s.val() : null;
+        } catch (e) {
+            if (i === tries-1) throw e;
+            await new Promise(r => setTimeout(r, 700));
+        }
+    }
+}
 function saveUser(u,d){ return db.ref("users/" + u).set(d); }
 
 function compressImage(file, maxSize){
@@ -270,23 +283,30 @@ function toggleMode(){
     loginMode = !loginMode;
     document.getElementById("authBtn").textContent = loginMode ? "Войти" : "Зарегистрироваться";
     document.getElementById("toggleText").textContent = loginMode ? "Зарегистрироваться" : "Войти";
+    document.getElementById("authErr").textContent = "";
 }
 
 async function handleAuth(){
+    const err = document.getElementById("authErr");
+    err.textContent = "";
     const u = document.getElementById("username").value.trim();
     const p = document.getElementById("password").value.trim();
-    if (u.length < 2 || p.length < 3) { alert("Юз 2+, пароль 3+"); return; }
-    const usr = await getUser(u);
-    if (loginMode) {
-        if (!usr) { alert("Не найден"); return; }
-        if (usr.password !== p) { alert("Неверный пароль"); return; }
-        login(u, usr);
-    } else {
-        if (usr) { alert("Занят"); return; }
-        if (u.toLowerCase() === ADMIN.toLowerCase()) { alert("Зарезервирован"); return; }
-        const nu = {password:p, coins:0, vip:false, lastBeg:0, likes:0, avatar:"", gifts:[]};
-        await saveUser(u, nu);
-        login(u, nu);
+    if (u.length < 2 || p.length < 3) { err.textContent = "Юз 2+, пароль 3+"; return; }
+    try {
+        const usr = await getUser(u);
+        if (loginMode) {
+            if (!usr) { err.textContent = "Пользователь не найден"; return; }
+            if (usr.password !== p) { err.textContent = "Неверный пароль"; return; }
+            login(u, usr);
+        } else {
+            if (usr) { err.textContent = "Такой юз уже занят"; return; }
+            if (u.toLowerCase() === ADMIN.toLowerCase()) { err.textContent = "Ник зарезервирован"; return; }
+            const nu = {password:p, coins:0, vip:false, lastBeg:0, likes:0, avatar:"", gifts:[]};
+            await saveUser(u, nu);
+            login(u, nu);
+        }
+    } catch (e) {
+        err.textContent = "Ошибка сети. Проверь интернет и нажми ещё раз.";
     }
 }
 
@@ -320,6 +340,20 @@ function logout(){
     document.getElementById("adminPanel").style.display = "none";
     document.getElementById("notifBtn").style.display = "none";
     document.getElementById("profileOverlay").classList.remove("active");
+}
+
+async function reloadData(){
+    if (!me) return;
+    try {
+        const usr = await getUser(me);
+        if (usr) {
+            data = usr;
+            if (data.likes === undefined) data.likes = 0;
+            if (data.gifts === undefined) data.gifts = [];
+            updateCoins();
+            listenMessages();
+        }
+    } catch(e) { alert("Не удалось обновить данные"); }
 }
 
 function updateCoins(){
@@ -406,851 +440,11 @@ async function startNewPM(){
     const o = document.getElementById("pmNewUser").value.trim();
     if (!o) return;
     if (o === me) { alert("Нельзя себе"); return; }
-    const u = await getUser(o);
-    if (!u) { alert("Нет такого"); return; }
-    openPM(o);
-}
-
-function openPM(o){
-    pmUser = o;
-    document.getElementById("pmChatTitle").textContent = "ЛС с " + o;
-    document.getElementById("pmListView").style.display = "none";
-    document.getElementById("pmChatView").style.display = "flex";
-    listenPM();
-}
-
-function backToPMList(){
-    if (pmUnsub) { pmUnsub(); pmUnsub = null; }
-    document.getElementById("pmChatView").style.display = "none";
-    document.getElementById("pmListView").style.display = "flex";
-    listenPMList();
-}
-
-function listenPM(){
-    if (pmUnsub) { pmUnsub(); pmUnsub = null; }
-    const k = pmKey(me, pmUser), c = document.getElementById("pmMessages");
-    c.innerHTML = "";
-    pmUnsub = db.ref("pm/" + k).on("value", snap => {
-        const d = snap.val() || {}, e = Object.entries(d);
-        c.innerHTML = "";
-        if (!e.length) {
-            c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Нет сообщений</div>';
-            return;
-        }
-        e.forEach(([id, m]) => {
-            const div = document.createElement("div");
-            div.className = "msg" + (m.author === me ? " own" : "");
-            div.innerHTML = `<div class="ma" onclick="openProfile('${escA(m.author)}')">${esc(m.author)}</div><div class="mt">${esc(m.text)}</div><div class="mtime">${m.time}</div>${isAdmin(me)?`<button class="mdel" onclick="deletePMMessage('${id}')">✕</button>`:""}`;
-            c.appendChild(div);
-        });
-        c.scrollTop = c.scrollHeight;
-    });
-}
-
-async function sendPMMessage(){
-    const i = document.getElementById("pmInput"), t = i.value.trim();
-    if (!t || !pmUser) return;
-    await db.ref("pm/" + pmKey(me, pmUser)).push({author:me, text:t, time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})});
-    i.value = "";
-}
-
-function deletePMMessage(id){ if (!isAdmin(me) || !pmUser) return; db.ref("pm/" + pmKey(me, pmUser) + "/" + id).remove(); }
-
-function listenPMList(){
-    if (pmListUnsub) { pmListUnsub(); pmListUnsub = null; }
-    const l = document.getElementById("pmList");
-    l.innerHTML = "";
-    pmListUnsub = db.ref("pm").on("value", snap => {
-        const d = snap.val() || {}, keys = Object.keys(d), mine = [];
-        keys.forEach(k => {
-            const parts = k.replace("pm_","").split("_");
-            if (parts.includes(me)) {
-                const o = parts.find(p => p !== me), msgs = Object.values(d[k] || {});
-                mine.push({other:o, last:msgs[msgs.length-1]});
-            }
-        });
-        l.innerHTML = "";
-        if (!mine.length) {
-            l.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Нет переписок</div>';
-            return;
-        }
-        mine.forEach(it => {
-            const div = document.createElement("div");
-            div.className = "pmi";
-            div.innerHTML = `<span><b>${esc(it.other)}</b><br><small>${it.last?esc(it.last.text).slice(0,28):"нет"}</small></span><small>${it.last?it.last.time:""}</small>`;
-            div.onclick = () => openPM(it.other);
-            l.appendChild(div);
-        });
-    });
-}
-
-async function openProfile(u){
-    if (!u) u = me;
-    if (!u) return;
-    const usr = await getUser(u);
-    if (!usr) { alert("Нет профиля"); return; }
-    viewed = u;
-    const wrap = document.getElementById("profAvatarWrap");
-    wrap.innerHTML = "";
-    if (usr.avatar) {
-        const img = document.createElement("img");
-        img.className = "avatar";
-        img.src = usr.avatar;
-        wrap.appendChild(img);
-    } else {
-        wrap.innerHTML = `<div class="avatar-empty">${(u[0]||"?").toUpperCase()}</div>`;
-    }
-    document.getElementById("profTitle").textContent = u === me ? "Ваш профиль" : "Профиль";
-    document.getElementById("profUser").textContent = u;
-    document.getElementById("profCoins").textContent = usr.coins || 0;
-    document.getElementById("profVip").textContent = usr.vip ? "да" : "нет";
-    document.getElementById("profLikes").textContent = usr.likes || 0;
-    const lb = document.getElementById("likeBtn");
-    if (u === me) { lb.disabled = true; lb.textContent = "Это вы"; }
-    else { lb.disabled = false; lb.textContent = "❤ Поставить лайк"; }
-    document.getElementById("pmFromProfileBtn").style.display = u === me ? "none" : "block";
-    document.getElementById("avatarChangeBlock").style.display = u === me ? "block" : "none";
-    renderGifts(usr, u);
-    document.getElementById("profileOverlay").classList.add("active");
-}
-
-function renderGifts(usr, target){
-    const list = document.getElementById("giftList");
-    const block = document.getElementById("giftBlock");
-    const gifts = usr.gifts || [];
-    list.innerHTML = gifts.length
-        ? "<b style='font-size:12px;color:#8b93a7'>Подарки:</b> " + gifts.map(g => {
-            const f = GIFTS.find(x => x.id === g.id);
-            const from = g.anon ? "Аноним" : (g.from || "—");
-            const when = g.time ? fmtTime(g.time) : "";
-            const comment = g.comment ? `<div class="gift-comment">«${esc(g.comment)}»</div>` : "";
-            return `<div class="gift-item"><img class="gift-mini" src="${f?f.img:''}" alt=""><div><b>${esc(f?f.name:g.id)}</b> — от ${esc(from)}, ${when}${comment}</div></div>`;
-        }).join("")
-        : "";
-    if (target === me) {
-        block.innerHTML = "<div style='font-size:12px;color:#8b93a7'>Нельзя дарить себе</div>";
-        return;
-    }
-    block.innerHTML = GIFTS.map(g => `<div class="gift-row"><span style="display:flex;align-items:center"><img class="gift-img" src="${g.img}" alt="">${g.name} — ${g.price} б.</span><button class="gift-btn" onclick="openGiftModal('${g.id}')">Подарить</button></div>`).join("");
-}
-
-function openGiftModal(gid){
-    if (!viewed || viewed === me) return;
-    selectedGift = GIFTS.find(g => g.id === gid);
-    if (!selectedGift) return;
-    document.getElementById("giftChoose").innerHTML = `<div class="gift-row" style="justify-content:center"><img class="gift-img" src="${selectedGift.img}" alt=""><b>${selectedGift.name}</b> — ${selectedGift.price} б.</div>`;
-    document.getElementById("giftAnon").checked = false;
-    document.getElementById("giftComment").value = "";
-    document.getElementById("giftModal").classList.add("active");
-}
-
-function closeGiftModal(){
-    document.getElementById("giftModal").classList.remove("active");
-    selectedGift = null;
-}
-
-async function sendGift(){
-    if (!selectedGift || !viewed || viewed === me) return;
-    if ((data.coins || 0) < selectedGift.price) { alert("Не хватает бубликов"); return; }
-    const anon = document.getElementById("giftAnon").checked;
-    const comment = document.getElementById("giftComment").value.trim();
-    data.coins -= selectedGift.price;
-    await saveUser(me, data);
-    updateCoins();
-    const rec = await getUser(viewed);
-    if (!rec) return;
-    rec.gifts = rec.gifts || [];
-    rec.gifts.push({id:selectedGift.id, from:me, anon:anon, comment:comment, time:Date.now()});
-    await saveUser(viewed, rec);
-    closeGiftModal();
-    alert(`Подарок "${selectedGift.name}" отправлен ${viewed}!`);
-    openProfile(viewed);
-}
-
-function closeProfile(){ document.getElementById("profileOverlay").classList.remove("active"); viewed = ""; }
-
-async function likeViewedProfile(){
-    if (!viewed || viewed === me) return;
-    const now = Date.now();
-    if (now - lastLikeTime < LIKE_CD) { alert("Подожди немного"); return; }
-    const u = await getUser(viewed);
-    if (!u) return;
-    u.likes = (u.likes || 0) + 1;
-    await saveUser(viewed, u);
-    document.getElementById("profLikes").textContent = u.likes;
-    lastLikeTime = now;
-}
-
-function pmFromProfile(){
-    if (!viewed || viewed === me) return;
-    closeProfile();
-    showTab("pm");
-    openPM(viewed);
-}
-
-async function sendAvatarRequest(e){
-    const file = e.target.files[0];
-    if (!file) return;
     try {
-        const base64 = await compressImage(file, 200);
-        await db.ref("requests/avatar").push({user:me, url:base64, time:Date.now()});
-        alert("Аватарка отправлена на модерацию");
-        e.target.value = "";
-    } catch (err) { alert("Ошибка картинки"); }
-}
-
-function openNewPost(){ document.getElementById("newPostOverlay").classList.add("active"); }
-function closeNewPost(){
-    document.getElementById("newPostOverlay").classList.remove("active");
-    postMedia = ""; postMediaType = "";
-    document.getElementById("postImgPreview").innerHTML = "";
-}
-
-async function pickPostImage(e){
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-        postMedia = await compressImage(file, 600);
-        postMediaType = "image";
-        document.getElementById("postImgPreview").innerHTML = `<img src="${postMedia}" style="max-width:100%;border-radius:8px">`;
-    } catch (err) { alert("Ошибка картинки"); }
-}
-
-async function pickPostVideo(e){
-    const file = e.target.files[0];
-    if (!file) return;
-    if (file.size > 8 * 1024 * 1024) { alert("Видео больше 8 МБ — уменьшите"); return; }
-    try {
-        postMedia = await readVideoBase64(file);
-        postMediaType = "video";
-        document.getElementById("postImgPreview").innerHTML = `<video src="${postMedia}" controls style="max-width:100%;border-radius:8px"></video>`;
-    } catch (err) { alert("Ошибка видео"); }
-}
-
-async function sendPostRequest(){
-    const text = document.getElementById("postText").value.trim();
-    if (!text && !postMedia) { alert("Нужен текст или медиа"); return; }
-    await db.ref("requests/post").push({user:me, text:text, img:postMediaType === "image" ? postMedia : "", video:postMediaType === "video" ? postMedia : "", time:Date.now()});
-    alert("Пост отправлен на модерацию");
-    document.getElementById("postText").value = "";
-    postMedia = ""; postMediaType = "";
-    document.getElementById("postImgPreview").innerHTML = "";
-    closeNewPost();
-}
-
-function listenPosts(){
-    const c = document.getElementById("postsList");
-    c.innerHTML = "";
-    db.ref("posts").on("value", snap => {
-        const d = snap.val() || {}, e = Object.entries(d);
-        c.innerHTML = "";
-        if (!e.length) {
-            c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Постов пока нет</div>';
-            return;
-        }
-        e.forEach(([id, p]) => {
-            const div = document.createElement("div");
-            div.className = "post-card";
-            div.innerHTML = `<div class="post-author">${esc(p.user||"")}</div><div class="post-text">${esc(p.text||"")}</div>`;
-            if (p.img) {
-                const img = document.createElement("img");
-                img.src = p.img;
-                div.appendChild(img);
-            }
-            if (p.video) {
-                const v = document.createElement("video");
-                v.src = p.video;
-                v.controls = true;
-                div.appendChild(v);
-            }
-            if (isAdmin(me)) {
-                const del = document.createElement("button");
-                del.className = "post-del";
-                del.textContent = "✕";
-                del.onclick = () => deletePost(id);
-                div.appendChild(del);
-            }
-            c.appendChild(div);
-        });
-    });
-}
-
-function deletePost(id){ if (!isAdmin(me)) return; db.ref("posts/" + id).remove(); }
-
-function listenAvatarRequests(){
-    db.ref("requests/avatar").on("value", snap => {
-        const d = snap.val() || {}, c = document.getElementById("avatarRequests");
-        c.innerHTML = "";
-        Object.entries(d).forEach(([id, r]) => {
-            const div = document.createElement("div");
-            div.className = "mod-row";
-            div.innerHTML = `<b>${esc(r.user)}</b><br>`;
-            const img = document.createElement("img");
-            img.src = r.url;
-            div.appendChild(img);
-            const ok = document.createElement("button");
-            ok.className = "approve";
-            ok.textContent = "Одобрить";
-            ok.onclick = () => approveAvatar(id, r.user, r.url);
-            const no = document.createElement("button");
-            no.className = "reject";
-            no.textContent = "Отклонить";
-            no.onclick = () => rejectAvatar(id);
-            div.appendChild(ok);
-            div.appendChild(no);
-            c.appendChild(div);
-        });
-    });
-}
-
-async function approveAvatar(id, user, url){
-    const usr = await getUser(user);
-    if (!usr) return;
-    usr.avatar = url;
-    await saveUser(user, usr);
-    await db.ref("requests/avatar/" + id).remove();
-    alert("Аватарка одобрена");
-}
-
-function rejectAvatar(id){ db.ref("requests/avatar/" + id).remove(); }
-
-function listenPostRequests(){
-    db.ref("requests/post").on("value", snap => {
-        const d = snap.val() || {}, c = document.getElementById("postRequests");
-        c.innerHTML = "";
-        Object.entries(d).forEach(([id, r]) => {
-            const div = document.createElement("div");
-            div.className = "mod-row";
-            div.innerHTML = `<b>${esc(r.user)}</b>: ${esc(r.text||"")}<br>`;
-            if (r.img) {
-                const img = document.createElement("img");
-                img.src = r.img;
-                div.appendChild(img);
-            }
-            if (r.video) {
-                const v = document.createElement("video");
-                v.src = r.video;
-                v.controls = true;
-                v.style.maxWidth = "120px";
-                div.appendChild(v);
-            }
-            const ok = document.createElement("button");
-            ok.className = "approve";
-            ok.textContent = "Опубликовать";
-            ok.onclick = () => approvePost(id, r.user, r.text||"", r.img||"", r.video||"");
-            const no = document.createElement("button");
-            no.className = "reject";
-            no.textContent = "Удалить";
-            no.onclick = () => rejectPost(id);
-            div.appendChild(ok);
-            div.appendChild(no);
-            c.appendChild(div);
-        });
-    });
-}
-
-function approvePost(id, user, text, img, video){
-    db.ref("posts").push({user:user, text:text, img:img, video:video, time:Date.now()});
-    db.ref("requests/post/" + id).remove();
-    alert("Пост опубликован");
-}
-
-function rejectPost(id){ db.ref("requests/post/" + id).remove(); }
-
-// Уведомления
-function listenNotifs(){
-    if (notifUnsub) { notifUnsub(); notifUnsub = null; }
-    notifUnsub = db.ref("notifications").on("value", snap => {
-        const d = snap.val() || {}, e = Object.entries(d);
-        const c = document.getElementById("notifList");
-        c.innerHTML = "";
-        if (!e.length) {
-            c.innerHTML = '<div style="color:#8b93a7;font-size:13px;text-align:center">Пока уведомлений нет</div>';
-            return;
-        }
-        e.forEach(([, n]) => {
-            const div = document.createElement("div");
-            div.className = "notif-card";
-            div.innerHTML = `<div class="notif-title">${esc(n.title||"")}</div><div class="notif-text">${esc(n.text||"")}</div><div class="notif-time">${n.time?fmtTime(n.time):""}</div>`;
-            c.appendChild(div);
-        });
-    });
-}
-
-function openNotif(){
-    document.getElementById("notifAdminForm").style.display = isAdmin(me) ? "block" : "none";
-    document.getElementById("notifOverlay").classList.add("active");
-}
-
-function closeNotif(){ document.getElementById("notifOverlay").classList.remove("active"); }
-
-async function sendNotif(){
-    if (!isAdmin(me)) return;
-    const title = document.getElementById("notifTitle").value.trim();
-    const text = document.getElementById("notifText").value.trim();
-    if (!title && !text) { alert("Введите заголовок или текст"); return; }
-    await db.ref("notifications").push({title:title, text:text, time:Date.now()});
-    document.getElementById("notifTitle").value = "";
-    document.getElementById("notifText").value = "";
-    alert("Уведомление отправлено");
-}
-
-async function adminGiveCoins(){
-    if (!isAdmin(me)) return;
-    const u = document.getElementById("adminUser").value.trim();
-    const c = parseInt(document.getElementById("adminCoins").value) || 0;
-    if (!u || !c) return;
-    const usr = await getUser(u);
-    if (!usr) { alert("Нет юзера"); return; }
-    usr.coins = (usr.coins || 0) + c;
-    await saveUser(u, usr);
-    alert(`Выдано ${c} для ${u}`);
-}
-
-async function adminGiveVip(){
-    if (!isAdmin(me)) return;
-    const u = document.getElementById("adminVipUser").value.trim();
-    if (!u) return;
-    const usr = await getUser(u);
-    if (!usr) { alert("Нет юзера"); return; }
-    usr.vip = true;
-    await saveUser(u, usr);
-    alert(`VIP для ${u}`);
-}
-
-function loadUsers(){
-    db.ref("users").on("value", snap => {
-        const us = snap.val() || {}, l = document.getElementById("userList");
-        l.innerHTML = "";
-        Object.keys(us).forEach(u => {
-            const d = us[u];
-            const div = document.createElement("div");
-            div.textContent = `${u} — ${d.coins||0} б., VIP:${d.vip?"да":"нет"}, лайки:${d.likes||0}`;
-            l.appendChild(div);
-        });
-    });
-}
-
-window.onload = async () => {
-    const s = localStorage.getItem("chat_current");
-    if (s) {
-        const u = await getUser(s);
-        if (u) login(s, u);
-    }
-};
-</script>
-</body>
-</html><!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>XAM</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif}
-body{background:#0f1115;color:#e8ecf5;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:12px}
-.card{background:#181c24;border:1px solid #262c38;border-radius:18px;padding:16px;width:100%;max-width:430px;display:flex;flex-direction:column;height:88vh;max-height:760px}
-h1{font-size:20px;text-align:center;margin-bottom:12px}
-input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid #262c38;background:#11141c;color:#e8ecf5;font-size:14px;margin-bottom:8px}
-.btn{width:100%;padding:11px;border-radius:9px;border:none;background:#4f8cff;color:#fff;font-weight:600;font-size:14px;cursor:pointer}
-.sw{text-align:center;font-size:13px;color:#8b93a7;margin-top:10px}
-.sw span{color:#4f8cff;cursor:pointer}
-#chatScreen{display:none;flex-direction:column;flex:1;min-height:0}
-.topbar{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:8px}
-.mb{background:none;border:1px solid #262c38;color:#e8ecf5;padding:5px 8px;border-radius:7px;font-size:12px;cursor:pointer;margin-left:4px}
-.tabs{display:flex;gap:6px;margin-bottom:8px}
-.tab{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:#11141c;border:1px solid #262c38;color:#8b93a7;font-size:12px;cursor:pointer;font-weight:600}
-.tab.active{background:#4f8cff;color:#fff;border-color:#4f8cff}
-.coinbar{display:flex;justify-content:space-between;align-items:center;background:#11141c;border:1px solid #262c38;border-radius:10px;padding:7px 10px;font-size:13px;margin-bottom:8px}
-.co{color:#f5b942;font-weight:700}
-.beg-btn{background:none;border:1px solid #f5b942;color:#f5b942;padding:4px 8px;border-radius:7px;font-size:12px;cursor:pointer}
-.screen{display:none;flex-direction:column;flex:1;min-height:0}
-.screen.active{display:flex}
-.row{display:flex;gap:6px;margin-bottom:6px}
-.row input,.row select{margin-bottom:0}
-.row .btn{width:auto;padding:9px 12px}
-.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;margin-bottom:8px}
-.msg{background:#11141c;padding:8px 12px;border-radius:12px;max-width:85%;position:relative;word-wrap:break-word}
-.msg.own{background:rgba(79,140,255,.15);border:1px solid rgba(79,140,255,.3);align-self:flex-end}
-.ma{font-size:11px;color:#4f8cff;font-weight:700;cursor:pointer;margin-bottom:2px}
-.mt{font-size:13px}
-.mtime{font-size:10px;color:#8b93a7;text-align:right;margin-top:2px}
-.mdel{position:absolute;top:2px;right:4px;background:none;border:none;color:#ff4d4d;cursor:pointer;font-size:13px;font-weight:bold}
-.ciw{display:flex;gap:6px}
-.ciw input{flex:1;margin-bottom:0}
-.ciw .btn{width:auto;padding:10px 12px}
-.pml{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
-.pmi{background:#11141c;border:1px solid #262c38;border-radius:10px;padding:9px 12px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;align-items:center}
-.pmh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.bb{background:none;border:1px solid #262c38;color:#e8ecf5;padding:5px 8px;border-radius:7px;font-size:12px;cursor:pointer}
-.post-card{background:#11141c;border:1px solid #262c38;border-radius:12px;padding:10px;margin-bottom:8px;position:relative}
-.post-card img,.post-card video{max-width:100%;border-radius:8px;margin-top:6px;display:block}
-.post-author{font-size:12px;color:#4f8cff;font-weight:700}
-.post-text{font-size:13px;margin-top:4px}
-.post-del{position:absolute;top:5px;right:6px;background:none;border:none;color:#ff4d4d;font-size:14px;cursor:pointer;font-weight:bold}
-.ap{display:none;margin-top:8px;border-top:1px solid #262c38;padding-top:8px}
-.ap h3{font-size:14px;color:#f5b942;margin-bottom:6px}
-.ar{display:flex;gap:6px;margin-bottom:6px}
-.ar input{margin-bottom:0}
-.ar button{padding:0 8px;border-radius:7px;border:none;background:#4f8cff;color:#fff;font-size:12px;cursor:pointer}
-.ul{max-height:90px;overflow-y:auto;font-size:11px;color:#8b93a7;margin-top:4px}
-.po{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;justify-content:center;align-items:center;padding:14px}
-.po.active{display:flex}
-.pm{background:#181c24;border:1px solid #262c38;border-radius:14px;padding:16px;width:100%;max-width:340px;text-align:center;max-height:88vh;overflow-y:auto}
-.pm h3{color:#4f8cff;margin-bottom:8px}
-.pm p{font-size:13px;margin-bottom:5px}
-.likes{color:#f5b942;font-weight:700}
-.lb,.pob,.cp{width:100%;padding:8px;border-radius:9px;margin-top:6px;cursor:pointer;font-size:13px}
-.lb{background:#ff4d4d;border:none;color:#fff;font-weight:600}
-.pob{background:none;border:1px solid #4f8cff;color:#4f8cff;font-weight:600}
-.cp{background:none;border:1px solid #262c38;color:#e8ecf5}
-.avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #4f8cff;margin:0 auto 6px;display:block;background:#11141c}
-.avatar-empty{width:64px;height:64px;border-radius:50%;background:#262c38;border:2px solid #4f8cff;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#4f8cff}
-.mod-row{background:#11141c;border:1px solid #262c38;border-radius:8px;padding:6px;margin-bottom:5px;font-size:12px}
-.mod-row img,.mod-row video{max-width:80px;border-radius:6px;margin:4px 0;display:block}
-.mod-row button{margin-right:4px;padding:3px 7px;border-radius:6px;border:none;cursor:pointer;font-size:11px}
-.approve{background:#2e7d32;color:#fff}
-.reject{background:#c62828;color:#fff}
-.fl{display:block;background:#262c38;color:#e8ecf5;padding:8px;border-radius:9px;cursor:pointer;font-size:13px;text-align:center;margin-top:4px}
-.fi{display:none}
-.gift-row{display:flex;justify-content:space-between;align-items:center;background:#11141c;border:1px solid #262c38;border-radius:9px;padding:6px 10px;margin-top:5px;font-size:13px;gap:6px}
-.gift-img{width:36px;height:36px;object-fit:cover;border-radius:6px;margin-right:6px;vertical-align:middle}
-.gift-btn{background:#4f8cff;color:#fff;border:none;padding:6px 10px;border-radius:7px;font-size:12px;cursor:pointer}
-.gift-list{margin-top:8px;text-align:left}
-.gift-item{display:flex;align-items:center;gap:6px;font-size:12px;color:#8b93a7;margin-bottom:4px}
-.gift-mini{width:26px;height:26px;object-fit:cover;border-radius:5px}
-.gift-comment{font-size:11px;color:#8b93a7;font-style:italic;margin-left:6px}
-.notif-card{background:#11141c;border:1px solid #262c38;border-radius:10px;padding:10px;margin-bottom:8px;text-align:left}
-.notif-title{font-weight:700;color:#f5b942;font-size:13px}
-.notif-text{font-size:13px;margin-top:4px}
-.notif-time{font-size:10px;color:#8b93a7;margin-top:4px}
-</style>
-</head>
-<body>
-<div class="card">
-<div id="authScreen">
-<h1>XAM</h1>
-<input id="username" placeholder="Юзернейм">
-<input id="password" type="password" placeholder="Пароль">
-<button class="btn" id="authBtn" onclick="handleAuth()">Войти</button>
-<div class="sw">Нет аккаунта? <span id="toggleText" onclick="toggleMode()">Зарегистрироваться</span></div>
-</div>
-
-<div id="chatScreen">
-<div class="topbar">
-<div>Вы: <b id="currentUser">—</b></div>
-<div>
-<button class="mb" id="notifBtn" onclick="openNotif()" style="display:none">🔔 Уведомления</button>
-<button class="mb" onclick="openProfile(me)">Профиль</button>
-<button class="mb" onclick="logout()">Выйти</button>
-</div>
-</div>
-<div class="coinbar"><span>Бублики: <span class="co" id="coinsDisplay">0</span></span><button class="beg-btn" id="begBtn" onclick="beg()">Попрошайничать +10</button></div>
-<div class="tabs">
-<div class="tab active" id="tabChats" onclick="showTab('chats')">Общие чаты</div>
-<div class="tab" id="tabPM" onclick="showTab('pm')">ЛС</div>
-<div class="tab" id="tabPosts" onclick="showTab('posts')">Посты</div>
-</div>
-
-<div class="screen active" id="screenChats">
-<div class="row"><select id="roomSelect" onchange="switchRoom()">
-<option value="moscow">Москва</option><option value="spb">Санкт-Петербург</option><option value="kazan">Казань</option><option value="novosibirsk">Новосибирск</option><option value="ekaterinburg">Екатеринбург</option><option value="nnovgorod">Нижний Новгород</option><option value="samara">Самара</option><option value="rostov">Ростов-на-Дону</option><option value="krasnodar">Краснодар</option><option value="sochi">Сочи</option><option value="vladivostok">Владивосток</option><option value="russia">Вся Россия</option><option value="vip">VIP-чат (50 бубликов)</option>
-</select></div>
-<div class="msgs" id="messages"></div>
-<div class="ciw"><input id="msgInput" placeholder="Сообщение..." onkeypress="if(event.key==='Enter')sendMessage()"><button class="btn" onclick="sendMessage()">➤</button></div>
-</div>
-
-<div class="screen" id="screenPM">
-<div class="row"><input id="pmNewUser" placeholder="Юзер..."><button class="mb" onclick="startNewPM()">Открыть</button></div>
-<div id="pmListView" style="display:flex;flex-direction:column;flex:1;min-height:0"><div class="pml" id="pmList"></div></div>
-<div id="pmChatView" style="display:none;flex-direction:column;flex:1;min-height:0">
-<div class="pmh"><button class="bb" onclick="backToPMList()">← Назад</button><b id="pmChatTitle">ЛС</b></div>
-<div class="msgs" id="pmMessages"></div>
-<div class="ciw"><input id="pmInput" placeholder="Сообщение..." onkeypress="if(event.key==='Enter')sendPMMessage()"><button class="btn" onclick="sendPMMessage()">➤</button></div>
-</div>
-</div>
-
-<div class="screen" id="screenPosts">
-<div class="pmh"><b>Посты</b><button class="bb" onclick="openNewPost()">+ Новый</button></div>
-<div class="msgs" id="postsList"></div>
-</div>
-
-<div class="ap" id="adminPanel">
-<h3>Админ-панель</h3>
-<div class="ar"><input id="adminUser" placeholder="Юзер"><input id="adminCoins" type="number" placeholder="Бублики"><button onclick="adminGiveCoins()">Дать</button></div>
-<div class="ar"><input id="adminVipUser" placeholder="Юзер"><button onclick="adminGiveVip()">VIP</button></div>
-<div class="ul" id="userList"></div>
-<h3 style="margin-top:6px">Заявки на аватарки</h3>
-<div id="avatarRequests"></div>
-<h3 style="margin-top:6px">Заявки на посты</h3>
-<div id="postRequests"></div>
-</div>
-</div>
-</div>
-
-<div class="po" id="profileOverlay"><div class="pm">
-<div id="profAvatarWrap"></div>
-<h3 id="profTitle">Профиль</h3>
-<p>Юз: <b id="profUser">—</b></p><p>Бублики: <span id="profCoins">0</span></p><p>VIP: <span id="profVip">нет</span></p><p>Лайки: <span class="likes" id="profLikes">0</span></p>
-<div id="avatarChangeBlock" style="display:none"><label class="fl">Выбрать фото<input class="fi" type="file" accept="image/*" onchange="sendAvatarRequest(event)"></label></div>
-<button class="lb" id="likeBtn" onclick="likeViewedProfile()">❤ Лайк</button>
-<button class="pob" id="pmFromProfileBtn" onclick="pmFromProfile()">💬 В ЛС</button>
-<div class="gift-list" id="giftList"></div>
-<h3 style="margin-top:10px;font-size:14px;color:#f5b942">Подарки</h3>
-<div id="giftBlock"></div>
-<button class="cp" onclick="closeProfile()">Закрыть</button>
-</div></div>
-
-<div class="po" id="newPostOverlay"><div class="pm">
-<h3>Новый пост</h3>
-<textarea id="postText" placeholder="Текст..." rows="3"></textarea>
-<label class="fl">Выбрать фото<input class="fi" type="file" accept="image/*" onchange="pickPostImage(event)"></label>
-<label class="fl">Выбрать видео<input class="fi" type="file" accept="video/*" onchange="pickPostVideo(event)"></label>
-<div id="postImgPreview" style="margin-top:6px"></div>
-<button class="lb" onclick="sendPostRequest()">Отправить на модерацию</button>
-<button class="cp" onclick="closeNewPost()">Отмена</button>
-</div></div>
-
-<div class="po" id="giftModal"><div class="pm">
-<h3>Подарить подарок</h3>
-<div id="giftChoose"></div>
-<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;justify-content:center"><input type="checkbox" id="giftAnon" style="width:auto;margin:0"> Анонимно</label>
-<input id="giftComment" placeholder="Комментарий...">
-<button class="lb" onclick="sendGift()">Отправить</button>
-<button class="cp" onclick="closeGiftModal()">Отмена</button>
-</div></div>
-
-<div class="po" id="notifOverlay"><div class="pm" style="text-align:left;max-width:380px">
-<h3 style="text-align:center">🔔 Уведомления</h3>
-<div id="notifAdminForm" style="display:none;margin-bottom:10px">
-<input id="notifTitle" placeholder="Заголовок">
-<textarea id="notifText" placeholder="Текст уведомления..." rows="3"></textarea>
-<button class="lb" onclick="sendNotif()">Отправить уведомление</button>
-</div>
-<div id="notifList"></div>
-<button class="cp" onclick="closeNotif()">Закрыть</button>
-</div></div>
-
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-
-<script>
-const firebaseConfig = {
-    apiKey: "AIzaSyB7KJJYnYeO-eUdX5II7fTJnRjvxCy5F-w",
-    authDomain: "xamwresee.firebaseapp.com",
-    databaseURL: "https://xamwresee-default-rtdb.firebaseio.com",
-    projectId: "xamwresee",
-    storageBucket: "xamwresee.firebasestorage.app",
-    messagingSenderId: "275682899935",
-    appId: "1:275682899935:web:568b607f56f7250e38b66a"
-};
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-
-const ADMIN = "wresee", VIP = 50, CD = 300000, LIKE_CD = 30000;
-
-const GIFTS = [
-    {id:"heart", img:"https://cdn-icons-png.flaticon.com/512/833/833472.png", name:"Сердце", price:10},
-    {id:"rose", img:"https://cdn-icons-png.flaticon.com/512/1865/1865269.png", name:"Роза", price:20},
-    {id:"bear", img:"https://cdn-icons-png.flaticon.com/512/616/616408.png", name:"Мишка", price:25},
-    {id:"star", img:"https://cdn-icons-png.flaticon.com/512/1828/1828884.png", name:"Звезда", price:30},
-    {id:"cake", img:"https://cdn-icons-png.flaticon.com/512/541/541732.png", name:"Торт", price:35},
-    {id:"ring", img:"https://cdn-icons-png.flaticon.com/512/616/616430.png", name:"Кольцо", price:40},
-    {id:"fire", img:"https://cdn-icons-png.flaticon.com/512/785/785116.png", name:"Огонь", price:40},
-    {id:"crown", img:"https://cdn-icons-png.flaticon.com/512/1077/1077976.png", name:"Корона", price:50},
-    {id:"diamond", img:"https://cdn-icons-png.flaticon.com/512/616/616441.png", name:"Бриллиант", price:60},
-    {id:"car", img:"https://cdn-icons-png.flaticon.com/512/3097/3097136.png", name:"Машина", price:70},
-    {id:"plane", img:"https://cdn-icons-png.flaticon.com/512/789/789394.png", name:"Самолёт", price:80},
-    {id:"castle", img:"https://cdn-icons-png.flaticon.com/512/619/619153.png", name:"Замок", price:100}
-];
-
-let loginMode = true, me = "", room = "moscow", data = {}, viewed = "", pmUser = "", postMedia = "", postMediaType = "", lastLikeTime = 0;
-let unsub = null, pmUnsub = null, pmListUnsub = null, notifUnsub = null;
-let selectedGift = null;
-
-function isAdmin(u){ return (u||"").trim().toLowerCase() === ADMIN.toLowerCase(); }
-function pmKey(a,b){ return "pm_" + [a,b].sort().join("_"); }
-function esc(t){ return t.replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m])); }
-function escA(t){ return t.replace(/'/g, "\\'"); }
-function fmtTime(ts){ const d = new Date(ts); return d.toLocaleDateString("ru-RU") + " " + d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}); }
-
-function getUser(u){ return db.ref("users/" + u).once("value").then(s => s.exists() ? s.val() : null); }
-function saveUser(u,d){ return db.ref("users/" + u).set(d); }
-
-function compressImage(file, maxSize){
-    return new Promise((resolve,reject)=>{
-        const reader = new FileReader();
-        reader.onload = e => {
-            const img = new Image();
-            img.onload = () => {
-                let w = img.width, h = img.height;
-                if (w > h && w > maxSize) { h = h*maxSize/w; w = maxSize; }
-                else if (h > maxSize) { w = w*maxSize/h; h = maxSize; }
-                const c = document.createElement("canvas");
-                c.width = w; c.height = h;
-                c.getContext("2d").drawImage(img,0,0,w,h);
-                resolve(c.toDataURL("image/jpeg",0.75));
-            };
-            img.onerror = reject;
-            img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
-}
-
-function readVideoBase64(file){
-    return new Promise((resolve,reject)=>{
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
-}
-
-function toggleMode(){
-    loginMode = !loginMode;
-    document.getElementById("authBtn").textContent = loginMode ? "Войти" : "Зарегистрироваться";
-    document.getElementById("toggleText").textContent = loginMode ? "Зарегистрироваться" : "Войти";
-}
-
-async function handleAuth(){
-    const u = document.getElementById("username").value.trim();
-    const p = document.getElementById("password").value.trim();
-    if (u.length < 2 || p.length < 3) { alert("Юз 2+, пароль 3+"); return; }
-    const usr = await getUser(u);
-    if (loginMode) {
-        if (!usr) { alert("Не найден"); return; }
-        if (usr.password !== p) { alert("Неверный пароль"); return; }
-        login(u, usr);
-    } else {
-        if (usr) { alert("Занят"); return; }
-        if (u.toLowerCase() === ADMIN.toLowerCase()) { alert("Зарезервирован"); return; }
-        const nu = {password:p, coins:0, vip:false, lastBeg:0, likes:0, avatar:"", gifts:[]};
-        await saveUser(u, nu);
-        login(u, nu);
-    }
-}
-
-function login(u, d){
-    me = u; data = d;
-    if (data.likes === undefined) data.likes = 0;
-    if (data.gifts === undefined) data.gifts = [];
-    localStorage.setItem("chat_current", u);
-    document.getElementById("authScreen").style.display = "none";
-    document.getElementById("chatScreen").style.display = "flex";
-    document.getElementById("currentUser").textContent = u;
-    updateCoins();
-    document.getElementById("adminPanel").style.display = isAdmin(u) ? "block" : "none";
-    document.getElementById("notifBtn").style.display = isAdmin(u) ? "inline-block" : "none";
-    if (isAdmin(u)) { loadUsers(); listenAvatarRequests(); listenPostRequests(); }
-    listenNotifs();
-    showTab("chats");
-    listenMessages();
-}
-
-function logout(){
-    localStorage.removeItem("chat_current");
-    me = "";
-    if (unsub) { unsub(); unsub = null; }
-    if (pmUnsub) { pmUnsub(); pmUnsub = null; }
-    if (pmListUnsub) { pmListUnsub(); pmListUnsub = null; }
-    if (notifUnsub) { notifUnsub(); notifUnsub = null; }
-    document.getElementById("chatScreen").style.display = "none";
-    document.getElementById("authScreen").style.display = "block";
-    document.getElementById("password").value = "";
-    document.getElementById("adminPanel").style.display = "none";
-    document.getElementById("notifBtn").style.display = "none";
-    document.getElementById("profileOverlay").classList.remove("active");
-}
-
-function updateCoins(){
-    document.getElementById("coinsDisplay").textContent = data.coins || 0;
-    const b = document.getElementById("begBtn"), now = Date.now();
-    if (data.lastBeg && now - data.lastBeg < CD) {
-        b.disabled = true;
-        b.textContent = `Попрошайничать (${Math.ceil((CD-(now-data.lastBeg))/60000)} мин)`;
-    } else {
-        b.disabled = false;
-        b.textContent = "Попрошайничать +10";
-    }
-}
-
-async function beg(){
-    const now = Date.now();
-    if (data.lastBeg && now - data.lastBeg < CD) return;
-    data.coins = (data.coins || 0) + 10;
-    data.lastBeg = now;
-    await saveUser(me, data);
-    updateCoins();
-}
-
-function showTab(t){
-    const tabs = {chats:"tabChats", pm:"tabPM", posts:"tabPosts"};
-    const screens = {chats:"screenChats", pm:"screenPM", posts:"screenPosts"};
-    Object.keys(tabs).forEach(k => {
-        document.getElementById(tabs[k]).classList.toggle("active", k === t);
-        document.getElementById(screens[k]).classList.toggle("active", k === t);
-    });
-    if (t === "pm") listenPMList();
-    if (t === "posts") listenPosts();
-}
-
-async function switchRoom(){
-    const s = document.getElementById("roomSelect").value;
-    if (s === "vip" && !data.vip) {
-        if ((data.coins || 0) < VIP) {
-            alert("Нужен VIP (50 бубликов). У тебя " + (data.coins||0));
-            document.getElementById("roomSelect").value = room;
-            return;
-        }
-        data.coins -= VIP;
-        data.vip = true;
-        await saveUser(me, data);
-        updateCoins();
-        alert("VIP куплен!");
-    }
-    room = s;
-    listenMessages();
-}
-
-async function sendMessage(){
-    const i = document.getElementById("msgInput"), t = i.value.trim();
-    if (!t) return;
-    await db.ref("rooms/" + room).push({author:me, text:t, time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})});
-    i.value = "";
-}
-
-function listenMessages(){
-    if (unsub) { unsub(); unsub = null; }
-    const c = document.getElementById("messages");
-    c.innerHTML = "";
-    unsub = db.ref("rooms/" + room).on("value", snap => {
-        const d = snap.val() || {}, e = Object.entries(d);
-        c.innerHTML = "";
-        if (!e.length) {
-            c.innerHTML = '<div style="color:#8b93a7;text-align:center;font-size:13px;margin-top:16px">Пусто</div>';
-            return;
-        }
-        e.forEach(([id, m]) => {
-            const div = document.createElement("div");
-            div.className = "msg" + (m.author === me ? " own" : "");
-            div.innerHTML = `<div class="ma" onclick="openProfile('${escA(m.author)}')">${esc(m.author)}</div><div class="mt">${esc(m.text)}</div><div class="mtime">${m.time}</div>${isAdmin(me)?`<button class="mdel" onclick="deleteMessage('${id}')">✕</button>`:""}`;
-            c.appendChild(div);
-        });
-        c.scrollTop = c.scrollHeight;
-    });
-}
-
-function deleteMessage(id){ if (!isAdmin(me)) return; db.ref("rooms/" + room + "/" + id).remove(); }
-
-async function startNewPM(){
-    const o = document.getElementById("pmNewUser").value.trim();
-    if (!o) return;
-    if (o === me) { alert("Нельзя себе"); return; }
-    const u = await getUser(o);
-    if (!u) { alert("Нет такого"); return; }
-    openPM(o);
+        const u = await getUser(o);
+        if (!u) { alert("Нет такого"); return; }
+        openPM(o);
+    } catch(e) { alert("Ошибка сети, попробуй снова"); }
 }
 
 function openPM(o){
